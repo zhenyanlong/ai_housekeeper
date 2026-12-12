@@ -71,7 +71,9 @@ pnpm start
 
 首次执行 `pnpm win:debug` 可输入服务器 IP 或域名。当前服务不可用时，运行 `pnpm win:setup` 可以重新设置。启动时优先使用 `--server=地址`，随后是 `HOUSEKEEPER_URL` 和已保存的地址。配置文件位于 `%LOCALAPPDATA%\AIHousekeeper\server.txt`。应用内的切换请求会触发 Windows 确认窗口，确认后更新本机地址、清空旧定时器并轮换桥接令牌。
 
-双击 [start-pet.cmd](../apps/desktop-win/start-pet.cmd) 或执行 `pnpm win:pet` 启动桌宠。拖动小澜调整位置，双击打开当前服务器，右键可调节大小、透明度和置顶状态或退出。桌宠与 App 共用 [小澜的分层原画](../apps/web/public/whale.svg)。App 中点击小澜可查看待办和打开聊天，点收起后通过波浪图标唤回。
+双击 [start-pet.cmd](../apps/desktop-win/start-pet.cmd) 或执行 `pnpm win:pet` 启动桌宠。拖动小澜调整位置，双击打开当前服务器，右键可设置服务器、大小、透明度和置顶状态或退出。桌宠的服务器设置对 Windows 启动器下次启动生效。若只需要桌宠，将 `start-pet.cmd`、`pet.ps1` 和 [whale.svg](../apps/web/public/whale.svg) 放在同一目录即可，无需安装 Node.js。
+
+桌宠与 App 共用小澜的分层图形。App 中点击小澜可查看待办和打开聊天，点收起后通过波浪图标唤回。
 
 在第二个终端运行以下命令。手机模拟窗口可将最后一行替换为 `pnpm win:mobile`。
 

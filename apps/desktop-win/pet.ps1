@@ -12,22 +12,64 @@ $ErrorActionPreference = 'Stop'
 if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { throw '请使用 powershell.exe -STA 运行桌宠。' }
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
+$settingsFile = Join-Path $env:LOCALAPPDATA 'AIHousekeeper\server.txt'
+
 function Get-HousekeeperOrigin([string]$Address) {
     if ([string]::IsNullOrWhiteSpace($Address) -and -not $SelfTest) {
-        $settings = Join-Path $env:LOCALAPPDATA 'AIHousekeeper\server.txt'
-        if (Test-Path -LiteralPath $settings -PathType Leaf) {
-            $Address = [IO.File]::ReadAllText($settings, [Text.Encoding]::UTF8).Trim()
+        if (Test-Path -LiteralPath $settingsFile -PathType Leaf) {
+            $Address = [IO.File]::ReadAllText($settingsFile, [Text.Encoding]::UTF8).Trim()
         }
     }
     if ([string]::IsNullOrWhiteSpace($Address)) { $Address = 'http://localhost:3100' }
+    $Address = $Address.Trim()
+    if ($Address.Length -gt 1024 -or $Address -match '[\s\p{C}\\@%?#]') {throw '地址包含无效字符。'}
+    if ($Address -notmatch '^https?://') {
+        if ($Address -match '^[a-f0-9:.]+$' -and $Address.Split(':').Count -gt 2) {
+            $Address = "[$Address]"
+        }
+        $Address = 'https://' + $Address
+    }
+    if ($Address -notmatch '^https?://(\[[a-f0-9:.]+\]|[a-z0-9.-]+)(?::[1-9][0-9]{0,4})?/?$') {
+        throw '请填写 IP 或域名，可带端口。'
+    }
+    $inputHost = $Matches[1]
     $uri = $null
     if (-not [Uri]::TryCreate($Address.Trim(), [UriKind]::Absolute, [ref]$uri) -or
         -not $uri.Host -or $uri.UserInfo -or $uri.Query -or $uri.Fragment -or $uri.AbsolutePath -ne '/' -or
+        $uri.Host -in @('0.0.0.0', '255.255.255.255', '[::]', '[0000:0000:0000:0000:0000:0000:0000:0000]') -or
+        ($uri.HostNameType -eq 'IPv4' -and $uri.Host -ne $inputHost) -or
+        ($uri.HostNameType -notin @('IPv4','IPv6') -and $uri.Host -ne 'localhost' -and
+            ($uri.Host -match '^[0-9.]+$' -or $uri.Host.Length -gt 253 -or
+             $uri.Host -notmatch '^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$')) -or
         ($uri.Scheme -ne 'https' -and
-         ($uri.Scheme -ne 'http' -or $uri.Host -notin @('localhost', '127.0.0.1', '[::1]')))) {
+         ($uri.Scheme -ne 'http' -or $uri.Host -notin @('localhost', '127.0.0.1', '[::1]', '[0000:0000:0000:0000:0000:0000:0000:0001]')))) {
         throw '服务器地址须为可信的 HTTPS 源地址或本机 HTTP 地址。'
     }
     return $uri.AbsoluteUri
+}
+
+function Edit-HousekeeperOrigin {
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    try { $previous = Get-HousekeeperOrigin '' } catch { $previous = '' }
+    $value = $previous
+    $hint = '输入信任的服务器 IP 或域名，可附带端口。远程连接默认使用 HTTPS。'
+    while ($true) {
+        $value = [Microsoft.VisualBasic.Interaction]::InputBox($hint, '小澜 · 设置服务器', $value)
+        if ([string]::IsNullOrWhiteSpace($value)) { return }
+        try { $next = Get-HousekeeperOrigin $value }
+        catch { $hint = '请检查服务器地址和端口。仅本机允许 HTTP，远程服务器需要有效的 HTTPS 证书。'; continue }
+        if ($next -eq $previous) { return }
+        $confirm = "请确认你信任以下服务器。" + [Environment]::NewLine + $next + [Environment]::NewLine +
+            "桌宠双击打开的地址和 Windows 启动器下次使用的地址都会更新。是否保存？"
+        if ([Windows.MessageBox]::Show($confirm,'小澜 · 核对地址','YesNo','Question','No') -ne 'Yes') { return }
+        try {
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($settingsFile))
+            [IO.File]::WriteAllText($settingsFile, $next.TrimEnd('/'), [Text.UTF8Encoding]::new($false))
+        } catch {
+            [void][Windows.MessageBox]::Show('无法保存，请检查本地用户目录权限。','星家管家')
+        }
+        return
+    }
 }
 
 function Get-SvgNumber([Xml.XmlElement]$Node, [string]$Name, [double]$Default = 0) {
@@ -262,6 +304,7 @@ $petWindow.Top = $workArea.Bottom - $petWindow.Height - 12
 
 $menu = [Windows.Controls.ContextMenu]::new()
 [void](Add-WhaleMenuItem $menu '打开星家管家' { Open-HousekeeperHome })
+if (-not $ServerUrl) { [void](Add-WhaleMenuItem $menu '设置服务器' { Edit-HousekeeperOrigin }) }
 $sizes = Add-WhaleMenuItem $menu '大小' $null
 foreach ($entry in @(@('迷你', 0.43), @('标准', 0.62), @('大号', 0.85), @('原尺寸', 1.0))) {
     $item = Add-WhaleMenuItem $sizes $entry[0] { param($sender, $eventArgs) Set-WhaleScale $sender.Tag }
@@ -304,6 +347,19 @@ $petWindow.Add_MouseMove({
 $petWindow.Add_KeyDown({ param($sender, $evt) if ($evt.Key -eq 'Escape') { $petWindow.Close() } })
 if ($SelfTest) {
     # Exercise the live menu handlers without showing the window or opening a URL.
+    foreach ($pair in @(
+        @('192.0.2.1:8443','https://192.0.2.1:8443/'), @('home.example.org','https://home.example.org/'),
+        @('http://localhost:18351','http://localhost:18351/'), @('2001:db8::1','https://[2001:db8::1]/')
+    )) {
+        $got = Get-HousekeeperOrigin $pair[0]
+        # Windows PowerShell expands IPv6 literals while newer runtimes compress them.
+        if ($got -ne ([Uri]$pair[1]).AbsoluteUri) { throw "服务器地址规范化失败。测试输入 $($pair[0])，结果 $got" }
+    }
+    foreach ($bad in @('http://home.example.org', '127.1', 'https://user@example.org', 'home.example.org/a',
+        'home.example.org:0','home.example.org:65536','999.3.2.1','home.example.org#bad','[::]')) {
+        try { [void](Get-HousekeeperOrigin $bad) } catch { continue }
+        throw '未拦截无效服务器地址。'
+    }
     $click = [Windows.Controls.MenuItem]::ClickEvent
     $sizes.Items[0].RaiseEvent([Windows.RoutedEventArgs]::new($click))
     if ($petWindow.Width -ne [Math]::Round(0.43 * $frame.Width)) { throw '尺寸菜单未生效。' }
