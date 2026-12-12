@@ -1,0 +1,18 @@
+services:
+  ai-housekeeper:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3100:3100"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3100
+      DATA_DIR: /data
+      TZ: Asia/Shanghai
+      LOCAL_ONLY: "1"
+      ENCRYPTION_SECRET: ${ENCRYPTION_SECRET:?Set a 32+ character random key}
+      SETUP_CODE: ${SETUP_CODE:?Set an initial 20+ character random setup code}
+    volumes:
+      - housekeeper_data:/data
+volumes:
+  housekeeper_data:

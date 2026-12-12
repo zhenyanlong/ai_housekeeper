@@ -1,0 +1,16 @@
+.idea/
+.hvigor/
+.ace/
+**/build/
+**/oh_modules/
+**/node_modules/
+**/.preview/
+**/.cxx/
+**/local.properties
+**/signingConfigs/
+**/*.p12
+**/*.cer
+**/*.csr
+**/*.p7b
+**/*.hap
+**/*.app

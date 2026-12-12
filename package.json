@@ -1,0 +1,24 @@
+{
+  "name": "ai-housekeeper-monorepo",
+  "version": "0.3.0",
+  "private": true,
+  "description": "星家管家 · 可自行部署的家庭日程、物品、记忆和聊天应用，默认使用本地规则",
+  "scripts": {
+    "dev:server": "pnpm --filter @housekeeper/server dev",
+    "dev:web": "pnpm --filter @housekeeper/web dev",
+    "build:shared": "pnpm --filter @housekeeper/shared build",
+    "build:web": "pnpm --filter @housekeeper/web build",
+    "build:server": "pnpm --filter @housekeeper/server build",
+    "build": "pnpm build:shared && pnpm build:web && pnpm build:server",
+    "start": "pnpm --filter @housekeeper/server start",
+    "win:debug": "node apps/desktop-win/launch-win.mjs",
+    "win:setup": "node apps/desktop-win/launch-win.mjs --configure",
+    "win:pet": "powershell.exe -NoProfile -STA -File apps/desktop-win/pet.ps1",
+    "win:mobile": "node apps/desktop-win/launch-win.mjs --mobile",
+    "typecheck": "pnpm build:shared && pnpm --filter @housekeeper/web typecheck",
+    "test:built": "node --experimental-sqlite --test \"apps/server/test/*.test.mjs\" \"apps/web/test/*.test.mjs\" \"apps/shell-harmony/test/*.test.mjs\" \"apps/desktop-win/test/*.test.mjs\"",
+    "test": "pnpm build:shared && pnpm build:server && pnpm test:built",
+    "check": "pnpm build && pnpm --filter @housekeeper/web typecheck && pnpm test:built"
+  },
+  "packageManager": "pnpm@10.34.4"
+}

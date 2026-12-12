@@ -1,0 +1,10 @@
+{
+  "name": "星家管家 · AI Housekeeper",
+  "short_name": "星家管家",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f2",
+  "theme_color": "#146355",
+  "icons": [{ "src": "/mark.svg", "sizes": "any", "type": "image/svg+xml" }],
+  "description": "和家人一起记录日程、管理物品、留住共同的记忆。"
+}

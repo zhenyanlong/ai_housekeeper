@@ -1,0 +1,15 @@
+# Daily Progress
+
+> Newest date first; keep entries synchronized with `DailyProgress_Chinese.md`.
+
+## 2026-12-12
+
+- [x] Created a local Git baseline, excluding family data, build outputs and connection details.
+- [x] Verified private chat isolation, time zones, recurring reminders, partial inventory updates, household export and snapshot recovery.
+- [x] Checked desktop login, mobile dashboard, reminder creation and private chat labels with an isolated demo database.
+- [x] Built and verified the Android debug APK and ran mock HarmonyOS bridge tests.
+- [x] Added a shared animated whale companion and a Windows desktop pet. Checked the mobile and desktop layouts, shortcuts and minimize control.
+- [x] Added device-specific server selection with address validation for web, Windows, Android and HarmonyOS.
+- [x] Deployed the local rules service on ECS and verified a private snapshot and the daily backup timer.
+- [ ] Verify public HTTPS and certificate renewal once inbound traffic is available.
+- [ ] Build a HarmonyOS package and verify reminders on devices for both platforms.

@@ -1,0 +1,26 @@
+[Unit]
+Description=AI Housekeeper
+After=network.target
+
+[Service]
+User=housekeeper
+Group=housekeeper
+WorkingDirectory=/opt/ai-housekeeper/current
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=3100 TZ=Asia/Shanghai DATA_DIR=/var/lib/ai-housekeeper LOCAL_ONLY=1
+EnvironmentFile=/etc/ai-housekeeper/server.env
+ExecStart=/opt/ai-housekeeper/node/bin/node --experimental-sqlite apps/server/dist/index.js
+Restart=on-failure
+RestartSec=5
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/ai-housekeeper
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

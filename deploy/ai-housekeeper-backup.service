@@ -1,0 +1,18 @@
+[Unit]
+Description=Create verified private AI Housekeeper snapshot
+After=ai-housekeeper.service
+
+[Service]
+Type=oneshot
+User=housekeeper
+Group=housekeeper
+WorkingDirectory=/opt/ai-housekeeper/current
+Environment=DATA_DIR=/var/lib/ai-housekeeper
+ExecStart=/opt/ai-housekeeper/node/bin/node --experimental-sqlite apps/server/dist/systemBackup.js backup
+UMask=0077
+PrivateTmp=true
+PrivateNetwork=true
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/ai-housekeeper

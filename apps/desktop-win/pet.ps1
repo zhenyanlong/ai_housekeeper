@@ -1,0 +1,316 @@
+﻿# Windows PowerShell 5.1, STA. PresentationFramework only, no browser runtime.
+[CmdletBinding()]
+param(
+    [string]$ServerUrl,
+    [string]$SvgPath,
+    [ValidateRange(0.35, 1.5)][double]$Scale = 0.62,
+    [switch]$SelfTest,
+    [string]$ScreenshotPath
+)
+
+$ErrorActionPreference = 'Stop'
+if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { throw '请使用 powershell.exe -STA 运行桌宠。' }
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+
+function Get-HousekeeperOrigin([string]$Address) {
+    if ([string]::IsNullOrWhiteSpace($Address) -and -not $SelfTest) {
+        $settings = Join-Path $env:LOCALAPPDATA 'AIHousekeeper\server.txt'
+        if (Test-Path -LiteralPath $settings -PathType Leaf) {
+            $Address = [IO.File]::ReadAllText($settings, [Text.Encoding]::UTF8).Trim()
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace($Address)) { $Address = 'http://localhost:3100' }
+    $uri = $null
+    if (-not [Uri]::TryCreate($Address.Trim(), [UriKind]::Absolute, [ref]$uri) -or
+        -not $uri.Host -or $uri.UserInfo -or $uri.Query -or $uri.Fragment -or $uri.AbsolutePath -ne '/' -or
+        ($uri.Scheme -ne 'https' -and
+         ($uri.Scheme -ne 'http' -or $uri.Host -notin @('localhost', '127.0.0.1', '[::1]')))) {
+        throw '服务器地址须为可信的 HTTPS 源地址或本机 HTTP 地址。'
+    }
+    return $uri.AbsoluteUri
+}
+
+function Get-SvgNumber([Xml.XmlElement]$Node, [string]$Name, [double]$Default = 0) {
+    if (-not $Node.HasAttribute($Name)) { return $Default }
+    return [double]::Parse($Node.GetAttribute($Name), [Globalization.CultureInfo]::InvariantCulture)
+}
+
+function Get-SvgBrush([string]$Color) {
+    if ($Color -eq 'none') { return $null }
+    if ($Color -notmatch '^#([0-9a-f]{3}|[0-9a-f]{6})$') { throw "SVG 颜色不受支持 $Color" }
+    $brush = [Windows.Media.SolidColorBrush]::new([Windows.Media.ColorConverter]::ConvertFromString($Color))
+    $brush.Freeze()
+    return $brush
+}
+
+# Read only this character's drawing primitives. Styles, scripts and links
+# are never evaluated. Each SVG group remains a separate animation target.
+function New-WhaleVisual([Xml.XmlElement]$Node, [hashtable]$Inherited) {
+    $style = $Inherited.Clone()
+    foreach ($key in @('fill', 'stroke', 'stroke-linecap', 'stroke-width')) {
+        if ($Node.HasAttribute($key)) { $style[$key] = $Node.GetAttribute($key) }
+    }
+    $kind = $Node.LocalName
+    if ($kind -in @('svg', 'g')) {
+        $visual = [Windows.Controls.Canvas]::new()
+        $visual.Width = $artWidth
+        $visual.Height = $artHeight
+        foreach ($child in $Node.ChildNodes) {
+            if ($child -isnot [Xml.XmlElement] -or $child.LocalName -in @('style','title','desc','metadata')) { continue }
+            $part = New-WhaleVisual $child $style
+            [void]$visual.Children.Add($part)
+        }
+    } else {
+        $visual = [Windows.Shapes.Path]::new()
+        switch ($kind) {
+            'path' {
+                $geometry = [Windows.Media.Geometry]::Parse('F1 ' + $Node.GetAttribute('d'))
+            }
+            { $_ -in @('ellipse', 'circle') } {
+                $center = [Windows.Point]::new((Get-SvgNumber $Node 'cx'), (Get-SvgNumber $Node 'cy'))
+                $r = Get-SvgNumber $Node 'r'
+                $geometry = [Windows.Media.EllipseGeometry]::new($center,
+                    (Get-SvgNumber $Node 'rx' $r), (Get-SvgNumber $Node 'ry' $r))
+            }
+            'rect' {
+                $box = [Windows.Rect]::new((Get-SvgNumber $Node 'x'), (Get-SvgNumber $Node 'y'),
+                    (Get-SvgNumber $Node 'width'), (Get-SvgNumber $Node 'height'))
+                $rx = Get-SvgNumber $Node 'rx' (Get-SvgNumber $Node 'ry')
+                $geometry = [Windows.Media.RectangleGeometry]::new($box, $rx, (Get-SvgNumber $Node 'ry' $rx))
+            }
+            default { throw "SVG 元素不受支持 $kind" }
+        }
+        $geometry.Freeze()
+        $visual.Data = $geometry
+        $visual.Fill = Get-SvgBrush $style.fill
+        $visual.Stroke = Get-SvgBrush $style.stroke
+        $visual.StrokeThickness = [double]::Parse($style['stroke-width'], [Globalization.CultureInfo]::InvariantCulture)
+        $visual.StrokeLineJoin = 'Round'
+        if ($style['stroke-linecap'] -eq 'round') {
+            $visual.StrokeStartLineCap = 'Round'
+            $visual.StrokeEndLineCap = 'Round'
+        }
+    }
+    $visual.Opacity = Get-SvgNumber $Node 'opacity' 1
+    $id = $Node.GetAttribute('id')
+    if ($id) { $parts[$id] = $visual }
+    return $visual
+}
+
+function Set-WhaleMotion([bool]$Enabled) {
+    foreach ($track in $tracks) {
+        $target = $track.Target
+        if (-not $Enabled) {
+            $target.BeginAnimation($track.Property, $null)
+            continue
+        }
+        $animation = [Windows.Media.Animation.DoubleAnimationUsingKeyFrames]::new()
+        $animation.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        [Windows.Media.Animation.Timeline]::SetDesiredFrameRate($animation, 24)
+        for ($i = 0; $i -lt $track.Frames.Length; $i += 2) {
+            $time = [Windows.Media.Animation.KeyTime]::FromTimeSpan([TimeSpan]::FromSeconds($track.Frames[$i]))
+            $ease = [Windows.Media.Animation.KeySpline]::new(0.42, 0, 0.58, 1)
+            $key = [Windows.Media.Animation.SplineDoubleKeyFrame]::new($track.Frames[$i + 1], $time, $ease)
+            [void]$animation.KeyFrames.Add($key)
+        }
+        $target.BeginAnimation($track.Property, $animation)
+    }
+}
+
+function Set-WhaleScale([double]$Factor) {
+    $previousWidth = $petWindow.Width
+    $previousHeight = $petWindow.Height
+    $petWindow.Width = [Math]::Round($frame.Width * $Factor)
+    $petWindow.Height = [Math]::Round($frame.Height * $Factor)
+    if (-not [double]::IsNaN($previousWidth)) {
+        $petWindow.Left = [Math]::Max([Windows.SystemParameters]::VirtualScreenLeft, $petWindow.Left + $previousWidth - $petWindow.Width)
+        $petWindow.Top = [Math]::Max([Windows.SystemParameters]::VirtualScreenTop, $petWindow.Top + $previousHeight - $petWindow.Height)
+    }
+}
+
+function Open-HousekeeperHome {
+    try {
+        # The launcher can switch servers while this companion is running.
+        $targetUrl = Get-HousekeeperOrigin $ServerUrl
+        Start-Process -FilePath $targetUrl
+    } catch {
+        [void][Windows.MessageBox]::Show('无法打开默认浏览器，请检查应用地址。', '星家管家')
+    }
+}
+
+function Add-WhaleMenuItem($Parent, [string]$Text, [scriptblock]$Action) {
+    $item = [Windows.Controls.MenuItem]::new()
+    $item.Header = $Text
+    if ($Action) { $item.Add_Click($Action) }
+    [void]$Parent.Items.Add($item)
+    return $item
+}
+
+if ($SelfTest -or $ServerUrl) { [void](Get-HousekeeperOrigin $ServerUrl) }
+if (-not $SvgPath) {
+    foreach ($file in @('whale.svg', '..\web\public\whale.svg', '..\web\dist\whale.svg')) {
+        $candidate = Join-Path $PSScriptRoot $file
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $SvgPath = $candidate; break }
+    }
+}
+if (-not $SvgPath) { throw '未找到角色文件 whale.svg。' }
+$document = [Xml.XmlDocument]::new()
+$document.XmlResolver = $null
+$readerSettings = [Xml.XmlReaderSettings]::new()
+$readerSettings.DtdProcessing = [Xml.DtdProcessing]::Prohibit
+$readerSettings.XmlResolver = $null
+$readerSettings.MaxCharactersInDocument = 1000000
+$reader = [Xml.XmlReader]::Create((Resolve-Path -LiteralPath $SvgPath).Path, $readerSettings)
+try { $document.Load($reader) } finally { $reader.Dispose() }
+$svg = $document.DocumentElement
+if ($svg.LocalName -ne 'svg' -or $svg.GetAttribute('viewBox') -notmatch '^0\s+0\s+240\s+260$') {
+    throw '鲸鱼娘画布需为 240 × 260。'
+}
+$artWidth = 240
+$artHeight = 260
+$parts = @{}
+$art = New-WhaleVisual $svg @{ fill = '#000'; stroke = 'none'; 'stroke-width' = '1'; 'stroke-linecap' = 'round' }
+foreach ($name in @('body', 'eyes', 'tail', 'wave')) {
+    if (-not $parts.ContainsKey($name)) { throw "角色缺少动画部件 $name" }
+}
+$parts.body.RenderTransform = [Windows.Media.TranslateTransform]::new()
+$parts.eyes.RenderTransform = [Windows.Media.ScaleTransform]::new(1, 1, 120, 119)
+$parts.tail.RenderTransform = [Windows.Media.RotateTransform]::new(0, 80, 212)
+$parts.wave.RenderTransform = [Windows.Media.RotateTransform]::new(0, 149, 177)
+$tracks = @(
+    @{ Target = $parts.body.RenderTransform; Property = [Windows.Media.TranslateTransform]::YProperty;
+       Frames = @(0,2, 1.9,-4, 3.8,2) }
+    @{ Target = $parts.eyes.RenderTransform; Property = [Windows.Media.ScaleTransform]::ScaleYProperty;
+       Frames = @(0,1, 2.106,1, 2.214,0.07, 2.322,1, 4.968,1, 5.076,0.07, 5.184,1, 5.4,1) }
+    @{ Target = $parts.tail.RenderTransform; Property = [Windows.Media.RotateTransform]::AngleProperty;
+       Frames = @(0,5, 1.9,-10, 3.8,5) }
+    @{ Target = $parts.wave.RenderTransform; Property = [Windows.Media.RotateTransform]::AngleProperty;
+       Frames = @(0,2, 4.8,2, 5.2,-18, 5.6,6, 6,-18, 6.32,6, 6.64,-18, 6.88,2, 8,2) }
+)
+foreach ($effect in @('spray', 'shadow')) {
+    if (-not $parts.ContainsKey($effect)) { continue }
+    if ($effect -eq 'spray') {
+        $originY = 35
+        $sizesTrack = @(0,0.82, 1.786,1.06, 3.8,0.82)
+    } else {
+        $originY = 247
+        $sizesTrack = @(0,1, 1.9,0.8, 3.8,1)
+    }
+    $parts[$effect].RenderTransform = [Windows.Media.ScaleTransform]::new(1, 1, 120, $originY)
+    foreach ($axis in @([Windows.Media.ScaleTransform]::ScaleXProperty, [Windows.Media.ScaleTransform]::ScaleYProperty)) {
+        $tracks += @{ Target = $parts[$effect].RenderTransform; Property = $axis; Frames = $sizesTrack }
+    }
+}
+$frame = [Windows.Controls.Canvas]::new()
+$frame.Width = $artWidth + 16
+$frame.Height = $artHeight + 16
+[Windows.Controls.Canvas]::SetLeft($art, 8)
+[Windows.Controls.Canvas]::SetTop($art, 8)
+[void]$frame.Children.Add($art)
+
+function Write-WhalePreview {
+    # Render the artwork in memory, with no desktop capture or external process.
+    Set-WhaleMotion $true
+    foreach ($track in $tracks) {
+        if (-not $track.Target.HasAnimatedProperties) { throw '未能创建动画。' }
+    }
+    Set-WhaleMotion $false
+    $size = [Windows.Size]::new($frame.Width, $frame.Height)
+    $frame.Measure($size)
+    $frame.Arrange([Windows.Rect]::new($size))
+    $frame.UpdateLayout()
+    $bitmap = [Windows.Media.Imaging.RenderTargetBitmap]::new(
+        [int]($frame.Width * 2), [int]($frame.Height * 2), 192, 192, [Windows.Media.PixelFormats]::Pbgra32)
+    $bitmap.Render($frame)
+    $pixel = [byte[]]::new(4)
+    $center = [Windows.Int32Rect]::new([int]$frame.Width, [int]$frame.Height, 1, 1)
+    $bitmap.CopyPixels($center, $pixel, 4, 0)
+    if ($pixel[3] -eq 0) { throw '角色离屏渲染为空。' }
+    $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new()
+    $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
+    if (-not $ScreenshotPath) {
+        $ScreenshotPath = Join-Path ([IO.Path]::GetTempPath()) ('housekeeper-whale-' + [Guid]::NewGuid().ToString('N') + '.png')
+    }
+    $dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ScreenshotPath)
+    $stream = [IO.File]::Open($dest, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+    try { $encoder.Save($stream) } finally { $stream.Dispose() }
+    Write-Output $dest
+    return
+}
+
+# Attach the artwork to the hidden window only after capturing its independent
+# layout. A Window that hasn't been shown can suppress child rendering.
+if ($SelfTest) { $previewPath = Write-WhalePreview }
+$view = [Windows.Controls.Viewbox]::new()
+$view.Child = $frame
+$petWindow = [Windows.Window]::new()
+$petWindow.Title = '星家管家 · 小澜'
+$petWindow.WindowStyle = 'None'
+$petWindow.ResizeMode = 'NoResize'
+$petWindow.AllowsTransparency = $true
+$petWindow.Background = [Windows.Media.Brushes]::Transparent
+$petWindow.ShowInTaskbar = $false
+$petWindow.ShowActivated = $false
+$petWindow.Topmost = $true
+$petWindow.Content = $view
+$petWindow.Cursor = [Windows.Input.Cursors]::Hand
+$petWindow.ToolTip = '拖动我换个位置，双击打开星家管家，右键设置或退出。'
+Set-WhaleScale $Scale
+$workArea = [Windows.SystemParameters]::WorkArea
+$petWindow.Left = $workArea.Right - $petWindow.Width - 20
+$petWindow.Top = $workArea.Bottom - $petWindow.Height - 12
+
+$menu = [Windows.Controls.ContextMenu]::new()
+[void](Add-WhaleMenuItem $menu '打开星家管家' { Open-HousekeeperHome })
+$sizes = Add-WhaleMenuItem $menu '大小' $null
+foreach ($entry in @(@('迷你', 0.43), @('标准', 0.62), @('大号', 0.85), @('原尺寸', 1.0))) {
+    $item = Add-WhaleMenuItem $sizes $entry[0] { param($sender, $eventArgs) Set-WhaleScale $sender.Tag }
+    $item.Tag = $entry[1]
+}
+$pin = Add-WhaleMenuItem $menu '保持置顶' { $petWindow.Topmost = $pin.IsChecked }
+$pin.IsCheckable = $true
+$pin.IsChecked = $true
+$dim = Add-WhaleMenuItem $menu '半透明' { if ($dim.IsChecked) { $view.Opacity = 0.53 } else { $view.Opacity = 1 } }
+$dim.IsCheckable = $true
+$motion = Add-WhaleMenuItem $menu '播放动画' { Set-WhaleMotion $motion.IsChecked }
+$motion.IsCheckable = $true
+$motion.IsChecked = [Windows.SystemParameters]::ClientAreaAnimation
+Set-WhaleMotion $motion.IsChecked
+[void]$menu.Items.Add([Windows.Controls.Separator]::new())
+[void](Add-WhaleMenuItem $menu '退出桌宠' { $petWindow.Close() })
+$petWindow.ContextMenu = $menu
+
+$script:dragPoint = $null
+$petWindow.Add_MouseLeftButtonDown({
+    param($sender, $evt)
+    if ($evt.ClickCount -eq 2) {
+        $script:dragPoint = $null
+        Open-HousekeeperHome
+    } else {
+        $script:dragPoint = $evt.GetPosition($petWindow)
+    }
+})
+$petWindow.Add_MouseLeftButtonUp({ $script:dragPoint = $null })
+$petWindow.Add_MouseMove({
+    param($sender, $evt)
+    if ($null -eq $script:dragPoint -or $evt.LeftButton -ne 'Pressed') { return }
+    $point = $evt.GetPosition($petWindow)
+    if ([Math]::Abs($point.X - $script:dragPoint.X) -ge [Windows.SystemParameters]::MinimumHorizontalDragDistance -or
+        [Math]::Abs($point.Y - $script:dragPoint.Y) -ge [Windows.SystemParameters]::MinimumVerticalDragDistance) {
+        $script:dragPoint = $null
+        if ([Windows.Input.Mouse]::LeftButton -eq 'Pressed') { $petWindow.DragMove() }
+    }
+})
+$petWindow.Add_KeyDown({ param($sender, $evt) if ($evt.Key -eq 'Escape') { $petWindow.Close() } })
+if ($SelfTest) {
+    # Exercise the live menu handlers without showing the window or opening a URL.
+    $click = [Windows.Controls.MenuItem]::ClickEvent
+    $sizes.Items[0].RaiseEvent([Windows.RoutedEventArgs]::new($click))
+    if ($petWindow.Width -ne [Math]::Round(0.43 * $frame.Width)) { throw '尺寸菜单未生效。' }
+    $dim.IsChecked = $true
+    $dim.RaiseEvent([Windows.RoutedEventArgs]::new($click))
+    if ($view.Opacity -ne 0.53) { throw '透明度菜单未生效。' }
+    Write-Output $previewPath
+} else {
+    [void]$petWindow.ShowDialog()
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@housekeeper/desktop-win",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Windows 调试端：本地原生桥接守护进程 + 独立 Edge App 窗口 + WinRT 系统通知 + 手机视口模拟",
+  "scripts": {
+    "start": "node launch-win.mjs",
+    "mobile": "node launch-win.mjs --mobile"
+  }
+}

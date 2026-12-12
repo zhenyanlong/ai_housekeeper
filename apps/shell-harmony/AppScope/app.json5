@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "com.aihousekeeper.harmony",
+    "vendor": "aihousekeeper",
+    "versionCode": 2,
+    "versionName": "0.2.0",
+    "icon": "$media:house",
+    "label": "$string:app_name"
+  }
+}
