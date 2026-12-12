@@ -54,14 +54,14 @@ function Edit-HousekeeperOrigin {
     $value = $previous
     $hint = '输入信任的服务器 IP 或域名，可附带端口。远程连接默认使用 HTTPS。'
     while ($true) {
-        $value = [Microsoft.VisualBasic.Interaction]::InputBox($hint, '小澜 · 设置服务器', $value)
+        $value = [Microsoft.VisualBasic.Interaction]::InputBox($hint, '鲸鱼娘管家 · 设置服务器', $value)
         if ([string]::IsNullOrWhiteSpace($value)) { return }
         try { $next = Get-HousekeeperOrigin $value }
         catch { $hint = '请检查服务器地址和端口。仅本机允许 HTTP，远程服务器需要有效的 HTTPS 证书。'; continue }
         if ($next -eq $previous) { return }
         $confirm = "请确认你信任以下服务器。" + [Environment]::NewLine + $next + [Environment]::NewLine +
             "桌宠双击打开的地址和 Windows 启动器下次使用的地址都会更新。是否保存？"
-        if ([Windows.MessageBox]::Show($confirm,'小澜 · 核对地址','YesNo','Question','No') -ne 'Yes') { return }
+        if ([Windows.MessageBox]::Show($confirm,'鲸鱼娘管家 · 核对地址','YesNo','Question','No') -ne 'Yes') { return }
         try {
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($settingsFile))
             [IO.File]::WriteAllText($settingsFile, $next.TrimEnd('/'), [Text.UTF8Encoding]::new($false))
@@ -140,6 +140,7 @@ function New-WhaleVisual([Xml.XmlElement]$Node, [hashtable]$Inherited) {
 }
 
 function Set-WhaleMotion([bool]$Enabled) {
+    if (-not $SvgPath) { throw '仅兼容模式支持旧版小澜动画。' }
     foreach ($track in $tracks) {
         $target = $track.Target
         if (-not $Enabled) {
@@ -160,12 +161,16 @@ function Set-WhaleMotion([bool]$Enabled) {
 }
 
 function Set-WhaleScale([double]$Factor) {
+    $script:currentScale = $Factor
     $previousWidth = $petWindow.Width
     $previousHeight = $petWindow.Height
     $petWindow.Width = [Math]::Round($frame.Width * $Factor)
     $petWindow.Height = [Math]::Round($frame.Height * $Factor)
     if (-not [double]::IsNaN($previousWidth)) {
-        $petWindow.Left = [Math]::Max([Windows.SystemParameters]::VirtualScreenLeft, $petWindow.Left + $previousWidth - $petWindow.Width)
+        # Keep the feet in place as the aspect ratio or size changes.
+        $left = $petWindow.Left + ($previousWidth - $petWindow.Width) / 2
+        $right = [Windows.SystemParameters]::VirtualScreenLeft + [Windows.SystemParameters]::VirtualScreenWidth
+        $petWindow.Left = [Math]::Max([Windows.SystemParameters]::VirtualScreenLeft, [Math]::Min($left, $right - $petWindow.Width))
         $petWindow.Top = [Math]::Max([Windows.SystemParameters]::VirtualScreenTop, $petWindow.Top + $previousHeight - $petWindow.Height)
     }
 }
@@ -188,105 +193,205 @@ function Add-WhaleMenuItem($Parent, [string]$Text, [scriptblock]$Action) {
     return $item
 }
 
-if ($SelfTest -or $ServerUrl) { [void](Get-HousekeeperOrigin $ServerUrl) }
-if (-not $SvgPath) {
-    foreach ($file in @('whale.svg', '..\web\public\whale.svg', '..\web\dist\whale.svg')) {
-        $candidate = Join-Path $PSScriptRoot $file
-        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $SvgPath = $candidate; break }
+function Find-WhaleAsset([string]$Name) {
+    foreach ($root in @($PSScriptRoot, (Join-Path $PSScriptRoot '..\web\public'), (Join-Path $PSScriptRoot '..\web\dist'))) {
+        $candidate = Join-Path $root $Name
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { return (Resolve-Path -LiteralPath $candidate).Path }
     }
+    throw "未找到 $Name，请将桌宠压缩包完整解压。"
 }
-if (-not $SvgPath) { throw '未找到角色文件 whale.svg。' }
-$document = [Xml.XmlDocument]::new()
-$document.XmlResolver = $null
-$readerSettings = [Xml.XmlReaderSettings]::new()
-$readerSettings.DtdProcessing = [Xml.DtdProcessing]::Prohibit
-$readerSettings.XmlResolver = $null
-$readerSettings.MaxCharactersInDocument = 1000000
-$reader = [Xml.XmlReader]::Create((Resolve-Path -LiteralPath $SvgPath).Path, $readerSettings)
-try { $document.Load($reader) } finally { $reader.Dispose() }
-$svg = $document.DocumentElement
-if ($svg.LocalName -ne 'svg' -or $svg.GetAttribute('viewBox') -notmatch '^0\s+0\s+240\s+260$') {
-    throw '鲸鱼娘画布需为 240 × 260。'
-}
-$artWidth = 240
-$artHeight = 260
-$parts = @{}
-$art = New-WhaleVisual $svg @{ fill = '#000'; stroke = 'none'; 'stroke-width' = '1'; 'stroke-linecap' = 'round' }
-foreach ($name in @('body', 'eyes', 'tail', 'wave')) {
-    if (-not $parts.ContainsKey($name)) { throw "角色缺少动画部件 $name" }
-}
-$parts.body.RenderTransform = [Windows.Media.TranslateTransform]::new()
-$parts.eyes.RenderTransform = [Windows.Media.ScaleTransform]::new(1, 1, 120, 119)
-$parts.tail.RenderTransform = [Windows.Media.RotateTransform]::new(0, 80, 212)
-$parts.wave.RenderTransform = [Windows.Media.RotateTransform]::new(0, 149, 177)
-$tracks = @(
-    @{ Target = $parts.body.RenderTransform; Property = [Windows.Media.TranslateTransform]::YProperty;
-       Frames = @(0,2, 1.9,-4, 3.8,2) }
-    @{ Target = $parts.eyes.RenderTransform; Property = [Windows.Media.ScaleTransform]::ScaleYProperty;
-       Frames = @(0,1, 2.106,1, 2.214,0.07, 2.322,1, 4.968,1, 5.076,0.07, 5.184,1, 5.4,1) }
-    @{ Target = $parts.tail.RenderTransform; Property = [Windows.Media.RotateTransform]::AngleProperty;
-       Frames = @(0,5, 1.9,-10, 3.8,5) }
-    @{ Target = $parts.wave.RenderTransform; Property = [Windows.Media.RotateTransform]::AngleProperty;
-       Frames = @(0,2, 4.8,2, 5.2,-18, 5.6,6, 6,-18, 6.32,6, 6.64,-18, 6.88,2, 8,2) }
-)
-foreach ($effect in @('spray', 'shadow')) {
-    if (-not $parts.ContainsKey($effect)) { continue }
-    if ($effect -eq 'spray') {
-        $originY = 35
-        $sizesTrack = @(0,0.82, 1.786,1.06, 3.8,0.82)
-    } else {
-        $originY = 247
-        $sizesTrack = @(0,1, 1.9,0.8, 3.8,1)
-    }
-    $parts[$effect].RenderTransform = [Windows.Media.ScaleTransform]::new(1, 1, 120, $originY)
-    foreach ($axis in @([Windows.Media.ScaleTransform]::ScaleXProperty, [Windows.Media.ScaleTransform]::ScaleYProperty)) {
-        $tracks += @{ Target = $parts[$effect].RenderTransform; Property = $axis; Frames = $sizesTrack }
-    }
-}
-$frame = [Windows.Controls.Canvas]::new()
-$frame.Width = $artWidth + 16
-$frame.Height = $artHeight + 16
-[Windows.Controls.Canvas]::SetLeft($art, 8)
-[Windows.Controls.Canvas]::SetTop($art, 8)
-[void]$frame.Children.Add($art)
 
-function Write-WhalePreview {
-    # Render the artwork in memory, with no desktop capture or external process.
-    Set-WhaleMotion $true
-    foreach ($track in $tracks) {
-        if (-not $track.Target.HasAnimatedProperties) { throw '未能创建动画。' }
+function New-WhalePortrait([string]$Style) {
+    $file = Find-WhaleAsset "whale-$Style.png"
+    $stream = [IO.File]::OpenRead($file)
+    try {
+        $decoder = [Windows.Media.Imaging.PngBitmapDecoder]::new(
+            $stream, [Windows.Media.Imaging.BitmapCreateOptions]::PreservePixelFormat,
+            [Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
+        $source = $decoder.Frames[0]
+        $source.Freeze()
+    } finally { $stream.Dispose() }
+    # A single fixed PNG frame, without effects, transforms or timelines.
+    $image = [Windows.Controls.Image]::new()
+    $image.Source = $source
+    $image.Stretch = 'Uniform'
+    $image.Height = if ($Style -eq 'standard') { 336 } else { 268 }
+    $image.Width = $image.Height * $source.PixelWidth / $source.PixelHeight
+    [Windows.Media.RenderOptions]::SetBitmapScalingMode($image, 'HighQuality')
+    return $image
+}
+
+function Get-WhaleStyle {
+    if (Test-Path -LiteralPath $styleFile -PathType Leaf) {
+        try {
+            $saved = [IO.File]::ReadAllText($styleFile, [Text.Encoding]::UTF8).Trim()
+            if ($saved -eq 'standard') { return 'standard' }
+        } catch {
+            if ($SelfTest) { throw }
+        }
     }
-    Set-WhaleMotion $false
-    $size = [Windows.Size]::new($frame.Width, $frame.Height)
-    $frame.Measure($size)
-    $frame.Arrange([Windows.Rect]::new($size))
-    $frame.UpdateLayout()
+    return 'chibi'
+}
+
+function Select-WhaleStyle([string]$Style, [switch]$Remember) {
+    if ($SvgPath -or -not $portraits.ContainsKey($Style)) { throw '未知的静态形象。' }
+    $script:frame = $portraits[$Style]
+    $view.Child = $frame
+    Set-WhaleScale $currentScale
+    foreach ($key in $styleItems.Keys) { $styleItems[$key].IsChecked = $key -eq $Style }
+    $petWindow.Title = '鲸鱼娘管家 · ' + $styleItems[$Style].Header
+    if ($Remember) {
+        try {
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($styleFile))
+            [IO.File]::WriteAllText($styleFile, $Style, [Text.UTF8Encoding]::new($false))
+        } catch {
+            if ($SelfTest) { throw }
+            [void][Windows.MessageBox]::Show('本次形象已切换，但无法保存，下次启动将恢复原设置。', '鲸鱼娘管家')
+        }
+    }
+}
+
+function Show-WhaleCredits {
+    $text = [Windows.Controls.TextBox]::new()
+    $text.Text = [IO.File]::ReadAllText($creditsFile, [Text.Encoding]::UTF8)
+    $text.IsReadOnly = $true
+    $text.TextWrapping = 'Wrap'
+    $text.VerticalScrollBarVisibility = 'Auto'
+    $text.Padding = 16
+    $text.FontSize = 14
+    $dialog = [Windows.Window]::new()
+    $dialog.Title = '鲸鱼娘管家 · 素材说明'
+    $dialog.Width = 540
+    $dialog.Height = 380
+    $dialog.Owner = $petWindow
+    $dialog.WindowStartupLocation = 'CenterScreen'
+    $dialog.Content = $text
+    [void]$dialog.ShowDialog()
+}
+
+if ($SelfTest -or $ServerUrl) { [void](Get-HousekeeperOrigin $ServerUrl) }
+if ($SvgPath) {
+    # Explicit compatibility mode only. No static portrait enters the SVG tree.
+    $document = [Xml.XmlDocument]::new()
+    $document.XmlResolver = $null
+    $readerSettings = [Xml.XmlReaderSettings]::new()
+    $readerSettings.DtdProcessing = [Xml.DtdProcessing]::Prohibit
+    $readerSettings.XmlResolver = $null
+    $readerSettings.MaxCharactersInDocument = 1000000
+    $reader = [Xml.XmlReader]::Create((Resolve-Path -LiteralPath $SvgPath).Path, $readerSettings)
+    try { $document.Load($reader) } finally { $reader.Dispose() }
+    $svg = $document.DocumentElement
+    if ($svg.LocalName -ne 'svg' -or $svg.GetAttribute('viewBox') -notmatch '^0\s+0\s+240\s+260$') {
+        throw '鲸鱼娘画布需为 240 × 260。'
+    }
+    $artWidth = 240
+    $artHeight = 260
+    $parts = @{}
+    $art = New-WhaleVisual $svg @{ fill = '#000'; stroke = 'none'; 'stroke-width' = '1'; 'stroke-linecap' = 'round' }
+    foreach ($name in @('body', 'eyes', 'tail', 'wave')) {
+        if (-not $parts.ContainsKey($name)) { throw "角色缺少动画部件 $name" }
+    }
+    $parts.body.RenderTransform = [Windows.Media.TranslateTransform]::new()
+    $parts.eyes.RenderTransform = [Windows.Media.ScaleTransform]::new(1, 1, 120, 119)
+    $parts.tail.RenderTransform = [Windows.Media.RotateTransform]::new(0, 80, 212)
+    $parts.wave.RenderTransform = [Windows.Media.RotateTransform]::new(0, 149, 177)
+    $tracks = @(
+        @{ Target = $parts.body.RenderTransform; Property = [Windows.Media.TranslateTransform]::YProperty;
+           Frames = @(0,2, 1.9,-4, 3.8,2) }
+        @{ Target = $parts.eyes.RenderTransform; Property = [Windows.Media.ScaleTransform]::ScaleYProperty;
+           Frames = @(0,1, 2.106,1, 2.214,0.07, 2.322,1, 4.968,1, 5.076,0.07, 5.184,1, 5.4,1) }
+        @{ Target = $parts.tail.RenderTransform; Property = [Windows.Media.RotateTransform]::AngleProperty;
+           Frames = @(0,5, 1.9,-10, 3.8,5) }
+        @{ Target = $parts.wave.RenderTransform; Property = [Windows.Media.RotateTransform]::AngleProperty;
+           Frames = @(0,2, 4.8,2, 5.2,-18, 5.6,6, 6,-18, 6.32,6, 6.64,-18, 6.88,2, 8,2) }
+    )
+    foreach ($effect in @('spray', 'shadow')) {
+        if (-not $parts.ContainsKey($effect)) { continue }
+        if ($effect -eq 'spray') {
+            $originY = 35
+            $sizesTrack = @(0,0.82, 1.786,1.06, 3.8,0.82)
+        } else {
+            $originY = 247
+            $sizesTrack = @(0,1, 1.9,0.8, 3.8,1)
+        }
+        $parts[$effect].RenderTransform = [Windows.Media.ScaleTransform]::new(1, 1, 120, $originY)
+        foreach ($axis in @([Windows.Media.ScaleTransform]::ScaleXProperty, [Windows.Media.ScaleTransform]::ScaleYProperty)) {
+            $tracks += @{ Target = $parts[$effect].RenderTransform; Property = $axis; Frames = $sizesTrack }
+        }
+    }
+    $frame = [Windows.Controls.Canvas]::new()
+    $frame.Width = $artWidth + 16
+    $frame.Height = $artHeight + 16
+    [Windows.Controls.Canvas]::SetLeft($art, 8)
+    [Windows.Controls.Canvas]::SetTop($art, 8)
+    [void]$frame.Children.Add($art)
+} else {
+    $styleFile = if ($SelfTest) {
+        Join-Path ([IO.Path]::GetTempPath()) ('housekeeper-style-' + [Guid]::NewGuid().ToString('N') + '.txt')
+    } else {
+        Join-Path $env:LOCALAPPDATA 'AIHousekeeper\pet-style.txt'
+    }
+    $portraits = @{ chibi = New-WhalePortrait 'chibi'; standard = New-WhalePortrait 'standard' }
+    $creditsFile = Find-WhaleAsset 'whale-credits.txt'
+    $styleItems = @{}
+    $initialStyle = Get-WhaleStyle
+    $frame = $portraits[$initialStyle]
+}
+
+function Test-WhalePreview($Artwork, [string]$OutputPath) {
+    # Test the actual alpha-composited WPF output in memory. Writing a preview
+    # is opt-in so self-tests never create files beside the application.
+    $size = [Windows.Size]::new($Artwork.Width, $Artwork.Height)
+    $Artwork.Measure($size)
+    $Artwork.Arrange([Windows.Rect]::new($size))
+    $Artwork.UpdateLayout()
     $bitmap = [Windows.Media.Imaging.RenderTargetBitmap]::new(
-        [int]($frame.Width * 2), [int]($frame.Height * 2), 192, 192, [Windows.Media.PixelFormats]::Pbgra32)
-    $bitmap.Render($frame)
-    $pixel = [byte[]]::new(4)
-    $center = [Windows.Int32Rect]::new([int]$frame.Width, [int]$frame.Height, 1, 1)
-    $bitmap.CopyPixels($center, $pixel, 4, 0)
-    if ($pixel[3] -eq 0) { throw '角色离屏渲染为空。' }
+        [int][Math]::Ceiling($Artwork.Width * 2), [int]($Artwork.Height * 2), 192, 192, [Windows.Media.PixelFormats]::Pbgra32)
+    $bitmap.Render($Artwork)
+    $stride = $bitmap.PixelWidth * 4
+    $pixels = [byte[]]::new($stride * $bitmap.PixelHeight)
+    $bitmap.CopyPixels($pixels, $stride, 0)
+    $visible = $false
+    $transparent = $false
+    for ($i = 3; $i -lt $pixels.Length; $i += 124) {
+        if ($pixels[$i] -gt 0) { $visible = $true } else { $transparent = $true }
+        if ($visible -and $transparent) { break }
+    }
+    if (-not $visible -or -not $transparent) { throw '请检查形象是否可见以及背景透明度。' }
+    if (-not $OutputPath) { return }
     $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new()
     $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
-    if (-not $ScreenshotPath) {
-        $ScreenshotPath = Join-Path ([IO.Path]::GetTempPath()) ('housekeeper-whale-' + [Guid]::NewGuid().ToString('N') + '.png')
-    }
-    $dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ScreenshotPath)
+    $dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
     $stream = [IO.File]::Open($dest, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
     try { $encoder.Save($stream) } finally { $stream.Dispose() }
-    Write-Output $dest
-    return
+    return $dest
 }
 
-# Attach the artwork to the hidden window only after capturing its independent
-# layout. A Window that hasn't been shown can suppress child rendering.
-if ($SelfTest) { $previewPath = Write-WhalePreview }
+if ($SelfTest) {
+    if ($SvgPath) {
+        Set-WhaleMotion $true
+        foreach ($track in $tracks) {
+            if (-not $track.Target.HasAnimatedProperties) { throw '未能创建旧版动画。' }
+        }
+        Set-WhaleMotion $false
+    } else {
+        if ($initialStyle -ne 'chibi' -or $portraits.standard.Height -le $portraits.chibi.Height) {
+            throw '默认形象或形象比例不正确。'
+        }
+        foreach ($image in $portraits.Values) {
+            if ($image.Stretch -ne 'Uniform' -or $image.HasAnimatedProperties -or -not $image.Source.IsFrozen) {
+                throw '形象不是静态等比立绘。'
+            }
+        }
+        if (-not [IO.File]::ReadAllText($creditsFile, [Text.Encoding]::UTF8).Trim()) { throw '缺少素材说明。' }
+        Test-WhalePreview $portraits.standard
+    }
+    $previewPath = Test-WhalePreview $frame $ScreenshotPath
+}
 $view = [Windows.Controls.Viewbox]::new()
 $view.Child = $frame
 $petWindow = [Windows.Window]::new()
-$petWindow.Title = '鲸鱼娘管家 · 小澜'
+$petWindow.Title = '鲸鱼娘管家 · 旧版小澜'
 $petWindow.WindowStyle = 'None'
 $petWindow.ResizeMode = 'NoResize'
 $petWindow.AllowsTransparency = $true
@@ -299,12 +404,28 @@ $petWindow.Cursor = [Windows.Input.Cursors]::Hand
 $petWindow.ToolTip = '拖动我换个位置，双击打开鲸鱼娘管家，右键设置或退出。'
 Set-WhaleScale $Scale
 $workArea = [Windows.SystemParameters]::WorkArea
-$petWindow.Left = $workArea.Right - $petWindow.Width - 20
+$maxWidth = if ($SvgPath) { $petWindow.Width } else {
+    [Math]::Ceiling([Math]::Max($portraits.chibi.Width, $portraits.standard.Width) * $Scale)
+}
+$petWindow.Left = $workArea.Right - ($maxWidth + $petWindow.Width) / 2 - 20
 $petWindow.Top = $workArea.Bottom - $petWindow.Height - 12
 
 $menu = [Windows.Controls.ContextMenu]::new()
 [void](Add-WhaleMenuItem $menu '打开鲸鱼娘管家' { Open-HousekeeperHome })
 if (-not $ServerUrl) { [void](Add-WhaleMenuItem $menu '设置服务器' { Edit-HousekeeperOrigin }) }
+if (-not $SvgPath) {
+    $styles = Add-WhaleMenuItem $menu '角色形象' $null
+    foreach ($entry in @(@('Q 版', 'chibi'), @('标准比例', 'standard'))) {
+        $item = Add-WhaleMenuItem $styles $entry[0] {
+            param($sender, $eventArgs)
+            Select-WhaleStyle $sender.Tag -Remember
+        }
+        $item.Tag = $entry[1]
+        $item.IsCheckable = $true
+        $styleItems[$item.Tag] = $item
+    }
+    Select-WhaleStyle $initialStyle
+}
 $sizes = Add-WhaleMenuItem $menu '大小' $null
 foreach ($entry in @(@('迷你', 0.43), @('标准', 0.62), @('大号', 0.85), @('原尺寸', 1.0))) {
     $item = Add-WhaleMenuItem $sizes $entry[0] { param($sender, $eventArgs) Set-WhaleScale $sender.Tag }
@@ -315,10 +436,14 @@ $pin.IsCheckable = $true
 $pin.IsChecked = $true
 $dim = Add-WhaleMenuItem $menu '半透明' { if ($dim.IsChecked) { $view.Opacity = 0.53 } else { $view.Opacity = 1 } }
 $dim.IsCheckable = $true
-$motion = Add-WhaleMenuItem $menu '播放动画' { Set-WhaleMotion $motion.IsChecked }
-$motion.IsCheckable = $true
-$motion.IsChecked = [Windows.SystemParameters]::ClientAreaAnimation
-Set-WhaleMotion $motion.IsChecked
+if ($SvgPath) {
+    $motion = Add-WhaleMenuItem $menu '旧版小澜动画' { Set-WhaleMotion $motion.IsChecked }
+    $motion.IsCheckable = $true
+    $motion.IsChecked = [Windows.SystemParameters]::ClientAreaAnimation
+    Set-WhaleMotion $motion.IsChecked
+} else {
+    [void](Add-WhaleMenuItem $menu '查看素材说明' { Show-WhaleCredits })
+}
 [void]$menu.Items.Add([Windows.Controls.Separator]::new())
 [void](Add-WhaleMenuItem $menu '退出桌宠' { $petWindow.Close() })
 $petWindow.ContextMenu = $menu
@@ -366,7 +491,26 @@ if ($SelfTest) {
     $dim.IsChecked = $true
     $dim.RaiseEvent([Windows.RoutedEventArgs]::new($click))
     if ($view.Opacity -ne 0.53) { throw '透明度菜单未生效。' }
-    Write-Output $previewPath
+    if (-not $SvgPath) {
+        $anchorX = $petWindow.Left + $petWindow.Width / 2
+        $anchorY = $petWindow.Top + $petWindow.Height
+        try {
+            foreach ($key in @('standard', 'chibi')) {
+                $styleItems[$key].RaiseEvent([Windows.RoutedEventArgs]::new($click))
+                if ((Get-WhaleStyle) -ne $key -or $view.Child -ne $portraits[$key] -or -not $styleItems[$key].IsChecked) {
+                    throw '形象切换或持久化测试失败。'
+                }
+                if ([Math]::Abs($petWindow.Left + $petWindow.Width / 2 - $anchorX) -gt 1 -or
+                    [Math]::Abs($petWindow.Top + $petWindow.Height - $anchorY) -gt 1 -or
+                    $view.Opacity -ne 0.53 -or $petWindow.Height -ne [Math]::Round($frame.Height * 0.43)) {
+                    throw '切换时位置、尺寸或透明度未保持。'
+                }
+            }
+        } finally {
+            if (Test-Path -LiteralPath $styleFile -PathType Leaf) { Remove-Item -LiteralPath $styleFile }
+        }
+    }
+    if ($previewPath) { Write-Output $previewPath } else { Write-Output '鲸鱼娘管家桌宠自测通过。' }
 } else {
     [void]$petWindow.ShowDialog()
 }

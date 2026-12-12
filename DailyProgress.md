@@ -13,4 +13,5 @@
 - [x] Deployed the local rules service on ECS and verified a private snapshot and the daily backup timer.
 - [x] Verified the public HTTP redirect, trusted HTTPS, twice-daily renewal timer and simulated certificate renewal with Nginx reload.
 - [x] Published the project to GitHub without private deployment settings. Renamed the app to 鲸鱼娘管家 in 0.3.1 and rebuilt the signed Android debug APK and Windows pet.
+- [x] In 0.3.2 added two selectable static whale portraits, checked both layouts in the browser, and tested the standalone Windows package and its saved preference.
 - [ ] Build a HarmonyOS package and verify reminders on devices for both platforms.

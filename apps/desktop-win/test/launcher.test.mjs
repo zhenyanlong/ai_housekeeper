@@ -72,8 +72,8 @@ test('headless bridge never prompts or spawns native notifications', async t => 
   const native = async () => { nativeCalls++; return true; };
   const request = await openBridge(t, { headless: true, confirm: native, notify: native });
   const info = await (await request('platform')).json();
-  assert.equal(info.shellVersion, '0.3.1');
-  assert.equal(info.webBundleVersion, '0.3.1');
+  assert.equal(info.shellVersion, '0.3.2');
+  assert.equal(info.webBundleVersion, '0.3.2');
   assert.equal(info.supportsNativeReminder, false);
   assert.deepEqual(await (await request('server', { origin: target })).json(), { ok: false });
   assert.deepEqual(await (await request('notify', {})).json(), { ok: false });

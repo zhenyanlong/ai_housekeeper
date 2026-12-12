@@ -162,7 +162,7 @@ export function createWindowsBridge(initial, {
     if (req.headers['x-bridge-token'] !== session.token) return json(res, { ok: false }, 403);
     if (req.method === 'GET' && url === '/bridge/platform') {
       return json(res, {
-        platform: 'windows', shellVersion: '0.3.1', webBundleVersion: '0.3.1',
+        platform: 'windows', shellVersion: '0.3.2', webBundleVersion: '0.3.2',
         supportsNativeReminder: !headless, supportsOtaHotUpdate: true,
       });
     }

@@ -1,6 +1,6 @@
 # 鲸鱼娘管家跨端桥接协议
 
-适用于 Web 0.3.1。业务组件统一调用 [nativeBridge](../apps/web/src/api.ts)，接口类型见 [共享包](../packages/shared/src/index.ts)。Android 和 HarmonyOS 向页面注入 `window.HousekeeperBridge`，Windows 调试窗口通过仅监听本机的 HTTP 服务桥接。普通浏览器也能使用同一套家庭业务页面。
+适用于 Web 0.3.2。业务组件统一调用 [nativeBridge](../apps/web/src/api.ts)，接口类型见 [共享包](../packages/shared/src/index.ts)。Android 和 HarmonyOS 向页面注入 `window.HousekeeperBridge`，Windows 调试窗口通过仅监听本机的 HTTP 服务桥接。普通浏览器也能使用同一套家庭业务页面。
 
 ## 1. 调用约定
 
@@ -71,9 +71,9 @@ pnpm start
 
 首次执行 `pnpm win:debug` 可输入服务器 IP 或域名。当前服务不可用时，运行 `pnpm win:setup` 可以重新设置。启动时优先使用 `--server=地址`，随后是 `HOUSEKEEPER_URL` 和已保存的地址。配置文件位于 `%LOCALAPPDATA%\AIHousekeeper\server.txt`。应用内的切换请求会触发 Windows 确认窗口，确认后更新本机地址、清空旧定时器并轮换桥接令牌。
 
-双击 [start-pet.cmd](../apps/desktop-win/start-pet.cmd) 或执行 `pnpm win:pet` 启动桌宠。拖动小澜调整位置，双击打开当前服务器，右键可设置服务器、大小、透明度和置顶状态或退出。桌宠的服务器设置对 Windows 启动器下次启动生效。若只需要桌宠，将 `start-pet.cmd`、`pet.ps1` 和 [whale.svg](../apps/web/public/whale.svg) 放在同一目录即可，无需安装 Node.js。
+双击 [start-pet.cmd](../apps/desktop-win/start-pet.cmd) 或执行 `pnpm win:pet` 启动桌宠。拖动角色调整位置，双击打开当前服务器。右键选择「角色形象」可在「Q 版」与「标准比例」两幅静态立绘间切换。默认使用 Q 版，选择保存在 `%LOCALAPPDATA%\AIHousekeeper\pet-style.txt`。右键还可设置服务器、大小、透明度和置顶状态或退出。服务器设置对 Windows 启动器下次启动生效。独立运行时把 `start-pet.cmd`、`pet.ps1` 和 [公共资源目录](../apps/web/public/)里的 `whale-chibi.png`、`whale-standard.png`、`whale-credits.txt` 放在同一文件夹，无需 Node.js。
 
-桌宠与 App 共用小澜的分层图形。App 中点击小澜可查看待办和打开聊天，点收起后通过波浪图标唤回。
+在 App 中点登录页头像或导航区鲸鱼娘即可切换比例，也可打开「家庭 → 鲸鱼娘立绘」对照两幅图、放大或查看来源。点收起后通过波浪图标唤回。应用使用当前站点的本地存储 `hk_whale_portrait`，同一浏览器的同站点标签页同步切换。禁用存储时仅在本次页面保留。独立桌宠和应用分别记住选择。
 
 在第二个终端运行以下命令。手机模拟窗口可将最后一行替换为 `pnpm win:mobile`。
 

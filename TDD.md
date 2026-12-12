@@ -21,7 +21,7 @@
 - 入口 `index.ts` 在启动时检查配置、升级日程表、注册 Fastify 路由，并由单个调度器处理到期任务。每个数据目录只运行一个进程。
 - `aiEngine.ts` 处理本地意图和工具调用。私聊只开放查询，写入必须换到共享会话。`modelClient.ts` 负责可选模型的地址约束、月度预算与统计。
 - `familyRepo.ts` 从 SQLite 生成 Markdown 快照。直接编辑快照会在下次同步时被覆盖。
-- `WhaleCompanion.tsx` 与 Windows 桌宠共用 `whale.svg` 分层图形。手机顶部和桌面导航区常驻小澜，按账号在本机保存收起状态。
+- App 和 Windows 桌宠共用 [Q 版与标准比例静态立绘](docs/whale-portraits.md)。应用以站点为单位在本机保存选择，并按账号记住收起状态。独立桌宠将选择保存至 Windows 本地用户目录。
 - 每台设备独立指定服务器 IP 或域名。远程端需要有效 HTTPS 证书。切换服务器不迁移家庭资料。
 
 ## 5. 关键数据流与接口

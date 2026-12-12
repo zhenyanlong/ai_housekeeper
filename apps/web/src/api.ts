@@ -7,11 +7,21 @@ declare global {
 }
 
 // Only the signed-in marker is readable by JavaScript. The session stays in an HttpOnly cookie.
-localStorage.removeItem('hk_auth_token');
-export const getStoredToken = () => localStorage.getItem('hk_signed_in') || '';
+try { localStorage.removeItem('hk_auth_token'); } catch { /* Storage may be disabled. */ }
+let sessionMarker: string | undefined;
+export function getStoredToken() {
+  if (sessionMarker !== undefined) return sessionMarker;
+  try { return localStorage.getItem('hk_signed_in') || ''; }
+  catch { return ''; }
+}
 export function setStoredToken(token: string) {
-  if (token) localStorage.setItem('hk_signed_in', 'yes');
-  else localStorage.removeItem('hk_signed_in');
+  try {
+    if (token) localStorage.setItem('hk_signed_in', 'yes');
+    else localStorage.removeItem('hk_signed_in');
+    sessionMarker = undefined;
+  } catch {
+    sessionMarker = token ? 'yes' : '';
+  }
 }
 export const openFamilyEvents = () => new EventSource('/api/events');
 

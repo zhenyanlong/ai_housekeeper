@@ -55,7 +55,7 @@ app.get('/api/progress', async (req, reply) => {
 app.get('/api/ota/manifest', async () => ({
   webBundleVersion: CONFIG.webBundleVersion,
   minShellVersion: '0.2.0',
-  changelog: '鲸鱼娘管家正式更名，小澜常驻应用，支持每台设备独立选择服务器。',
+  changelog: '点击鲸鱼娘即可切换 Q 版和标准比例立绘，也可在家庭设置中放大查看。选择保存在本机。',
   webBundleUrl: '/',
 }));
 

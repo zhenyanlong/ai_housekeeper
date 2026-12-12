@@ -12,7 +12,7 @@ foreach($folder in @('apps/server/dist','apps/web/dist','packages/shared/dist'))
   $root=(Get-Location).Path
   foreach($item in Get-ChildItem -LiteralPath $folder -File -Recurse -Force) {
     $relative=[System.IO.Path]::GetRelativePath($root,$item.FullName).Replace('\','/')
-    if ($item.LinkType -or $relative -notmatch '^(apps/server/dist/[A-Za-z]+\.js|packages/shared/dist/index\.(js|d\.ts)|apps/web/dist/((index\.html|manifest\.json|mark\.svg|garden\.svg|whale\.svg)|assets/index-[\w-]+\.(css|js)))$') {
+    if ($item.LinkType -or $relative -notmatch '^(apps/server/dist/[A-Za-z]+\.js|packages/shared/dist/index\.(js|d\.ts)|apps/web/dist/((index\.html|manifest\.json|mark\.svg|garden\.svg|whale\.svg|whale-(chibi|standard)\.png|whale-credits\.txt)|assets/index-[\w-]+\.(css|js)))$') {
       throw 'Unexpected file in build output'
     }
     $files+=$relative

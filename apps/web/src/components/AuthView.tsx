@@ -4,6 +4,7 @@ import { APP_NAME, type FamilySummary, type UserProfile } from '@housekeeper/sha
 import { apiFetch, setStoredToken } from '../api';
 import { Brand, errorText, Loading, useResource } from '../ui';
 import { ServerPicker } from './ServerPicker';
+import { WelcomePortrait } from './WhalePortrait';
 
 export interface Session {
   user: UserProfile;
@@ -58,7 +59,7 @@ export function AuthView({ onAuthed }: { onAuthed: (session: Session) => void })
     </section>
     <section className="auth-area">
       <div className="auth-form">
-        <img className="whale-welcome" src="/whale.svg" alt="鲸鱼娘小澜" />
+        <WelcomePortrait />
         <h2>{register ? '创建账号' : '欢迎回家'}</h2>
         <p className="muted">{register ? '每位家庭成员都能拥有自己的账号。' : `登录${APP_NAME}，看看家里有什么新鲜事。`}</p>
         <ServerPicker disabled={loading} />

@@ -1,0 +1,10 @@
+鲸鱼娘管家 · 立绘说明
+
+Q 版与标准比例版为使用 OpenAI imagegen 绘制的静态同人插画，参考 DeepSeek 鲸鱼娘社区形象。两幅图分别设计了体态、手势和服装细节。项目与 DeepSeek 无官方关联。
+
+角色原型来自上善无形创作的「溟月」，女仆装鲸鱼娘由 ZipZipPipe 二次设计。角色比例参考 TreapGoGo 及社区维护的设定资料。
+https://treapgogo.github.io/deepseek-whale-girl/
+https://github.com/Iphsiibl/deepseek-whale-girl-gallery/blob/main/ATTRIBUTION.md
+
+本项目对这两幅立绘的创作贡献按 CC BY-NC-SA 4.0 分享。转载或改编时请保留署名和出处、标注修改，仅限非商业用途，改编作品以同一许可分享。原有角色、商标等权利归相应权利人。
+https://creativecommons.org/licenses/by-nc-sa/4.0/

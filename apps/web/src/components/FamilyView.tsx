@@ -4,6 +4,7 @@ import type { FamilySummary, HousekeeperBridge, UserProfile } from '@housekeeper
 import { apiFetch, clearLocalReminders, nativeBridge } from '../api';
 import { Loading, localDate, type Notify, useAction, useResource } from '../ui';
 import { ServerPicker } from './ServerPicker';
+import { PortraitSettings } from './WhalePortrait';
 
 export function FamilyView({ user, families, family, reload, notify, revision, logout, platform }: {
   user: UserProfile;
@@ -73,6 +74,7 @@ export function FamilyView({ user, families, family, reload, notify, revision, l
         </form>
       </div>
     </section>
+    <PortraitSettings />
     {!bootstrap.data ? <Loading {...bootstrap} /> : bootstrap.data.localOnly ? <section className="card">
       <div className="section-title">
         <h2><Settings2 />管家模式</h2>
