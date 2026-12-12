@@ -14,4 +14,6 @@
 - [x] Verified the public HTTP redirect, trusted HTTPS, twice-daily renewal timer and simulated certificate renewal with Nginx reload.
 - [x] Published the project to GitHub without private deployment settings. Renamed the app to 鲸鱼娘管家 in 0.3.1 and rebuilt the signed Android debug APK and Windows pet.
 - [x] In 0.3.2 added two selectable static whale portraits, checked both layouts in the browser, and tested the standalone Windows package and its saved preference.
+- [x] Added Forest Green (default) and Sea Salt Blue (blue and white) in 0.3.3. Use the palette on the login screen or app header, or open Family → Theme. Browsers save `hk_theme` per site. Mobile shells share the app theme, and the Windows app shares it with the desktop pet. Portrait choices stay independent.
+- [x] Passed 47 Android address checks and 14 theme checks, rebuilt the debug APK and verified its v2/v3 signatures. Passed four HarmonyOS mock tests, six Windows bridge tests and an offscreen test of the extracted desktop pet.
 - [ ] Build a HarmonyOS package and verify reminders on devices for both platforms.

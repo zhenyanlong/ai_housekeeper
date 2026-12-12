@@ -15,6 +15,10 @@ interface Reply {
   nativeId?: string;
 }
 
+interface ThemePreference {
+  theme: string;
+}
+
 interface PlatformInfo {
   platform: string;
   shellVersion: string;
@@ -30,13 +34,35 @@ const FAILED: string = '{"ok":false}';
 export class HousekeeperBridge {
   private context: common.UIAbilityContext;
   private store: preferences.Preferences;
+  private configuration: preferences.Preferences;
   private pending: Promise<string> = Promise.resolve(OK);
   private editServer: () => void;
+  private themeChanged: (theme: string) => void;
 
-  constructor(context: common.UIAbilityContext, editServer: () => void) {
+  constructor(context: common.UIAbilityContext, editServer: () => void, themeChanged: (theme: string) => void) {
     this.context = context;
     this.editServer = editServer;
+    this.themeChanged = themeChanged;
     this.store = preferences.getPreferencesSync(context, { name: 'native_reminders' });
+    this.configuration = preferences.getPreferencesSync(context, { name: 'configuration' });
+  }
+
+  getTheme(): string {
+    const stored = this.configuration.getSync('theme', '');
+    const result: ThemePreference = { theme: stored === 'green' || stored === 'blue' ? stored as string : '' };
+    return JSON.stringify(result);
+  }
+
+  async setTheme(theme: string): Promise<string> {
+    if (theme !== 'green' && theme !== 'blue') return FAILED;
+    try {
+      this.configuration.putSync('theme', theme);
+      this.themeChanged(theme);
+      await this.configuration.flush();
+      return OK;
+    } catch {
+      return FAILED;
+    }
   }
 
   changeServer(): string {
@@ -53,8 +79,8 @@ export class HousekeeperBridge {
   getPlatformInfo(): string {
     const result: PlatformInfo = {
       platform: 'harmonyos',
-      shellVersion: '0.3.1',
-      webBundleVersion: '0.3.1',
+      shellVersion: '0.3.3',
+      webBundleVersion: '0.3.3',
       supportsNativeReminder: notificationManager.isNotificationEnabledSync(),
       supportsOtaHotUpdate: true
     };

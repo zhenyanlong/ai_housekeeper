@@ -30,6 +30,38 @@ test('Launcher and settings use the same application name and keep the existing 
   assert.ok(source('Index').includes("Text($r('app.string.app_name'))"));
 });
 
+test('Only valid device themes persist across reloads and reminder cleanup', async () => {
+  const stores = { configuration: new Map([['server', 'https://home.example.com']]), native_reminders: new Map() };
+  const preferences = { getPreferencesSync: (_context, { name }) => ({
+    getSync: (k, fallback) => stores[name].get(k) ?? fallback,
+    putSync: (k, v) => stores[name].set(k, v),
+    getAllSync: () => Object.fromEntries(stores[name]),
+    clearSync: () => stores[name].clear(),
+    flush: async () => {},
+  }) };
+  const Bridge = load('HousekeeperBridge', {
+    '@kit.ArkData': { preferences },
+    '@kit.NotificationKit': { notificationManager: { isNotificationEnabledSync: () => false } },
+  });
+  const changes = [];
+  const create = () => new Bridge({}, () => {}, theme => changes.push(theme));
+  const first = create();
+  assert.deepEqual(JSON.parse(first.getTheme()), { theme: '' });
+  assert.equal(JSON.parse(await first.setTheme('blue')).ok, true);
+  for (const value of [null, '', 'blue ', 'Blue', '#175BBB', 'yellow', 'green\n']) {
+    assert.equal(JSON.parse(await first.setTheme(value)).ok, false);
+  }
+  await first.clearReminders();
+  const second = create();
+  assert.deepEqual(JSON.parse(second.getTheme()), { theme: 'blue' });
+  assert.equal(JSON.parse(await second.setTheme('green')).ok, true);
+  assert.deepEqual(JSON.parse(create().getTheme()), { theme: 'green' });
+  assert.deepEqual(changes, ['blue', 'green']);
+  assert.equal(stores.configuration.get('server'), 'https://home.example.com');
+  stores.configuration.set('theme', 'invalid');
+  assert.deepEqual(JSON.parse(create().getTheme()), { theme: '' });
+});
+
 test('HTTPS origin validation and JSBridge permissions', () => {
   const Origin = load('ServerOrigin');
   const host = 'https://home.example.com';
@@ -102,7 +134,7 @@ test('Calendar reminders replace, cancel, recover and clear per device', async (
     assert.equal(id, 'app.string.app_name');
     return appName;
   } } };
-  const device = new Bridge(context, (...args) => called.push(args));
+  const device = new Bridge(context, (...args) => called.push(args), () => {});
   const create = (id, offset = 60000) => device.scheduleLocalReminder(JSON.stringify({
     id, title: '家庭日程', body: '接站', triggerAtIso: new Date(Date.now() + offset).toISOString(),
   }));
@@ -118,7 +150,7 @@ test('Calendar reminders replace, cancel, recover and clear per device', async (
   assert.deepEqual(called, [[]], 'no address is forwarded from Web to the native editor');
   assert.equal(alarms.size, 2, 'opening the editor does not clear reminders');
   assert.equal(alarms.get(2).content, '接站');
-  const restarted = new Bridge(context, () => {});
+  const restarted = new Bridge(context, () => {}, () => {});
   assert.equal(JSON.parse(await restarted.cancelLocalReminder('a')).ok, true);
   assert.equal(alarms.size, 1);
   assert.equal(JSON.parse(await restarted.showNotification('新日程', '接站')).ok, true);

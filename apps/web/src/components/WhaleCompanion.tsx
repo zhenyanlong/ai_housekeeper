@@ -3,7 +3,7 @@ import { CalendarDays, Expand, MessageCircle, Minimize2, Waves, X } from 'lucide
 import type { DashboardData } from './HomeView';
 import { displayTime, type Tab } from '../ui';
 import { PortraitPicker, PortraitViewer, WhalePortrait } from './WhalePortrait';
-import { createPreference } from './whalePreferences.mjs';
+import { createPreference } from '../preferences.mjs';
 
 export function WhaleCompanion({ userId, dashboard, navigate }: {
   userId: string; dashboard?: DashboardData; navigate: (tab: Tab) => void;

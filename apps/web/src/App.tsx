@@ -11,6 +11,7 @@ import { ScheduleView, useReminders } from './components/ScheduleView';
 import { FamilyView } from './components/FamilyView';
 import { ProgressPage } from './components/ProgressPage';
 import { WhaleCompanion } from './components/WhaleCompanion';
+import { ThemeButton } from './components/ThemePicker';
 
 const tabs = [
   { id: 'home', label: '首页', icon: House },
@@ -160,10 +161,12 @@ function Workspace({ session, family, reload, logout }: {
           <h1>{titles[progress ? 'progress' : tab]}</h1>
         </div>
         <div className="profile">
-          <button className="connection" title="查看运行状态" onClick={() => open('progress')}>
-            <span className={connected ? 'dot online' : 'dot'} />{connected ? '实时同步' : '正在连接'}
+          <button className="connection" title="查看运行状态" onClick={() => open('progress')}
+            aria-label={connected ? '实时同步，查看运行状态' : '正在连接，查看运行状态'}>
+            <span className={connected ? 'dot online' : 'dot'} /><span>{connected ? '实时同步' : '正在连接'}</span>
           </button>
-          <button className="identity" onClick={() => open('family')} title="管理家庭">
+          <ThemeButton />
+          <button className="identity" onClick={() => open('family')} title="管理家庭" aria-label={'管理家庭，' + family.name}>
             <span className="avatar">{Array.from(user.displayName)[0]}</span><strong>{family.name}</strong>
           </button>
         </div>

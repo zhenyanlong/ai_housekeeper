@@ -1,6 +1,6 @@
 {
   "name": "ai-housekeeper-monorepo",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "description": "鲸鱼娘管家 · 可自行部署的家庭日程、物品、记忆和聊天应用，默认使用本地规则",
   "scripts": {

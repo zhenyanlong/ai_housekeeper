@@ -1,7 +1,7 @@
 {
   "modelVersion": "5.0.0",
   "name": "housekeeper",
-  "version": "0.3.1",
+  "version": "0.3.3",
   "description": "鲸鱼娘管家 HarmonyOS NEXT",
   "dependencies": {},
   "devDependencies": {}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CircleAlert, Mic, Square, X } from 'lucide-react';
 import { apiFetch } from './api';
 import { APP_NAME } from '@housekeeper/shared';
+import { useAppearance } from './appearance';
 
 export type Tab = 'home' | 'chat' | 'inventory' | 'schedule' | 'family';
 export type Notify = (message: string) => void;
@@ -69,7 +70,13 @@ export function Loading({ error, reload }: { error?: string; reload: () => void 
 }
 
 export function Brand() {
-  return <div className="brand"><img src="/mark.svg" alt="" width="40" height="40" />{APP_NAME}</div>;
+  const { theme } = useAppearance();
+  return <div className="brand"><img src={theme.mark} alt="" width="40" height="40" />{APP_NAME}</div>;
+}
+
+export function Scenery() {
+  const { theme } = useAppearance();
+  return <img className="scenery" src={theme.scene} alt="" />;
 }
 
 export function Dialog({ title, onClose, children }: {

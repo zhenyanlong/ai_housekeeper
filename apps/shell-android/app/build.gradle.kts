@@ -9,8 +9,8 @@ android {
         applicationId = "com.aihousekeeper.android"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.3.1"
+        versionCode = 4
+        versionName = "0.3.3"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

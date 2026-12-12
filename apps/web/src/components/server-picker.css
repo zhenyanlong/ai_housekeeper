@@ -9,7 +9,7 @@
 .server-picker span { font-size: var(--small); }
 .server-picker button { flex: none; }
 .server-picker bdi { color: var(--ink); }
-.auth-form .server-picker { margin-top: 16px; border-top: 0; padding: 0 12px; background: var(--leaf); border-radius: 10px; }
+.auth-form .server-picker { margin-top: 16px; border-top: 0; padding: 0 12px; background: var(--tint); border-radius: 10px; }
 .auth-form .server-picker + form { margin-top: 18px; }
 .auth-form .server-form { margin: 0; }
 .auth-form dialog h2 { font-size: 1.18em; margin: 0; }

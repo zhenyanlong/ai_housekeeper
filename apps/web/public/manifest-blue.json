@@ -1,0 +1,10 @@
+{
+  "name": "鲸鱼娘管家",
+  "short_name": "鲸鱼娘管家",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f8ff",
+  "theme_color": "#175bbb",
+  "icons": [{ "src": "/mark-blue.svg", "sizes": "any", "type": "image/svg+xml" }],
+  "description": "和家人一起记录日程、管理物品、留住共同的记忆。"
+}

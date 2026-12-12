@@ -17,7 +17,26 @@ export function settingsFile(env = process.env) {
 }
 
 export function saveServer(origin, file = settingsFile()) {
-  const value = normalizeServerAddress(origin);
+  saveSetting(normalizeServerAddress(origin), file);
+}
+
+export function themeFile(env = process.env) {
+  return path.join(path.dirname(settingsFile(env)), 'theme.txt');
+}
+
+const isTheme = value => value === 'green' || value === 'blue';
+
+function readTheme(file) {
+  try {
+    const value = fs.readFileSync(file, 'utf8').trim();
+    return isTheme(value) ? value : '';
+  } catch (error) {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  }
+}
+
+function saveSetting(value, file) {
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const temp = file + '.' + randomBytes(10).toString('hex') + '.tmp';
   fs.writeFileSync(temp, value + '\n', { flag: 'wx', mode: 0o600 });
@@ -131,9 +150,10 @@ function json(res, data, status = 200) {
 }
 
 export function createWindowsBridge(initial, {
-  headless = false, confirm = confirmServer, persist = saveServer, notify = sendWindowsToast,
+  headless = false, confirm = confirmServer, persist = saveServer, notify = sendWindowsToast, themePath = themeFile(),
 } = {}) {
   let current = { origin: normalizeServerAddress(initial), token: newToken() };
+  let transientTheme = '';
   let switching = false;
   const timers = new Map();
   function clearTimers() {
@@ -162,9 +182,12 @@ export function createWindowsBridge(initial, {
     if (req.headers['x-bridge-token'] !== session.token) return json(res, { ok: false }, 403);
     if (req.method === 'GET' && url === '/bridge/platform') {
       return json(res, {
-        platform: 'windows', shellVersion: '0.3.2', webBundleVersion: '0.3.2',
+        platform: 'windows', shellVersion: '0.3.3', webBundleVersion: '0.3.3',
         supportsNativeReminder: !headless, supportsOtaHotUpdate: true,
       });
+    }
+    if (req.method === 'GET' && url === '/bridge/theme') {
+      return json(res, { theme: headless ? transientTheme : readTheme(themePath) });
     }
     if (req.method !== 'POST') return json(res, { ok: false }, 404);
     if (Number(req.headers['content-length']) > MAX_BODY) return json(res, { ok: false }, 413);
@@ -177,6 +200,12 @@ export function createWindowsBridge(initial, {
     // A request may have started before another request rotated the token.
     if (current !== session) return json(res, { ok: false }, 403);
 
+    if (url === '/bridge/theme') {
+      if (!isTheme(body.theme)) return json(res, { ok: false }, 400);
+      if (headless) transientTheme = body.theme;
+      else saveSetting(body.theme, themePath);
+      return json(res, { ok: true });
+    }
     if (url === '/bridge/server') {
       if (headless || switching) return json(res, { ok: false });
       let target;

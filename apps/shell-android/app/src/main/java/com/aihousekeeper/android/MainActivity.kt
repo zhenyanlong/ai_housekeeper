@@ -5,8 +5,10 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -37,11 +39,18 @@ class MainActivity : Activity() {
     private var permissionHint: TextView? = null
     private var bridge: HousekeeperBridge? = null
     private var afterPermission: String? = null
+    private fun storedTheme() = AppTheme.parse(prefs.getString("theme", null))
+
+    private fun applyColors(colors: AppTheme) {
+        window.statusBarColor = colors.systemBars
+        window.navigationBarColor = colors.systemBars
+        window.decorView.setBackgroundColor(colors.background)
+        browser?.setBackgroundColor(colors.background)
+    }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        window.statusBarColor = Color.rgb(17, 68, 60)
-        window.navigationBarColor = Color.rgb(17, 68, 60)
+        applyColors(storedTheme() ?: AppTheme.GREEN)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         Reminders.restore(this)
         val origin = ServerOrigin.parse(prefs.getString("server", null).orEmpty())
@@ -52,26 +61,35 @@ class MainActivity : Activity() {
 
     private fun configure(error: String = "") {
         close()
+        val colors = storedTheme() ?: AppTheme.GREEN
+        applyColors(colors)
+        fun rounded(fill: Int, radius: Int) = GradientDrawable().apply {
+            setColor(fill)
+            cornerRadius = dp(radius).toFloat()
+        }
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(26), dp(36), dp(26), dp(36))
-            setBackgroundColor(Color.rgb(245, 249, 248))
+            setPadding(dp(22), dp(20), dp(22), dp(20))
+            background = rounded(Color.WHITE, 24)
         }
         fun text(value: String, size: Float = 15f): TextView {
             val label = TextView(this).apply {
                 this.text = value
                 textSize = size
-                setTextColor(Color.rgb(22, 72, 63))
+                setTextColor(if (size < 15f) colors.muted else colors.text)
                 setPadding(0, dp(10), 0, dp(12))
             }
             panel.addView(label)
             return label
         }
-        fun button(label: String, handler: (View) -> Unit) {
+        fun button(label: String, primary: Boolean = false, handler: (View) -> Unit) {
             panel.addView(Button(this).apply {
                 text = label
                 isAllCaps = false
+                minHeight = dp(52)
+                backgroundTintList = ColorStateList.valueOf(if (primary) colors.primary else colors.subtle)
+                setTextColor(if (primary) Color.WHITE else colors.primary)
                 setOnClickListener(handler)
             })
         }
@@ -82,11 +100,16 @@ class MainActivity : Activity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setSingleLine(true)
             hint = "192.0.2.1:8443 或 home.example.com"
+            textSize = 16f
+            setTextColor(colors.text)
+            setHintTextColor(colors.muted)
+            background = rounded(colors.background, 12).apply { setStroke(dp(1), colors.subtle) }
+            setPadding(dp(12), dp(14), dp(12), dp(14))
             setText(current.orEmpty())
         }
         panel.addView(field)
         if (error.isNotEmpty()) text(error).setTextColor(Color.rgb(164, 49, 23))
-        button("连接家庭服务器") { button ->
+        button("连接家庭服务器", primary = true) { button ->
             val origin = ServerOrigin.parse(field.text.toString().trim())
             if (origin == null) {
                 field.error = "请填写有效的 IP 或域名，不含路径、参数或账号。仅支持 HTTPS。"
@@ -99,7 +122,10 @@ class MainActivity : Activity() {
                     .setPositiveButton("确认连接") { _, _ ->
                         button.isEnabled = false
                         if (current == null) open(origin) else switchServer(origin)
-                    }.show()
+                    }.show().apply {
+                        getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(colors.primary)
+                        getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(colors.muted)
+                    }
             } else open(origin)
         }
         if (current != null) button("返回当前服务器") { open(current) }
@@ -116,7 +142,14 @@ class MainActivity : Activity() {
             }
         }
         text("在首页按返回键可重新设置。未授权精确闹钟时，系统可能延后提醒。", 13f)
-        setContentView(ScrollView(this).apply { isFillViewport = true; addView(panel) })
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(28), dp(16), dp(28))
+            setBackgroundColor(colors.background)
+            addView(panel, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        }
+        setContentView(ScrollView(this).apply { isFillViewport = true; addView(layout) })
         updatePermissionHint()
     }
 
@@ -169,6 +202,7 @@ class MainActivity : Activity() {
         }
         permissionHint = null
         val page = WebView(this)
+        page.setBackgroundColor((storedTheme() ?: AppTheme.GREEN).background)
         val endpoint = HousekeeperBridge()
         bridge = endpoint
         browser = page
@@ -219,9 +253,20 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface fun getPlatformInfo() = respond {
-            JSONObject().put("platform", "android").put("shellVersion", "0.3.1")
-                .put("webBundleVersion", "0.3.1").put("supportsNativeReminder", Reminders.enabled(this@MainActivity))
+            JSONObject().put("platform", "android").put("shellVersion", "0.3.3")
+                .put("webBundleVersion", "0.3.3").put("supportsNativeReminder", Reminders.enabled(this@MainActivity))
                 .put("supportsOtaHotUpdate", true).put("exact", Reminders.exact(this@MainActivity))
+        }
+        @JavascriptInterface fun getTheme() = respond {
+            JSONObject().put("theme", storedTheme()?.key.orEmpty())
+        }
+        @JavascriptInterface fun setTheme(value: String?) = respond {
+            val colors = AppTheme.parse(value) ?: return@respond JSONObject().put("ok", false)
+            val saved = storedTheme() == colors || prefs.edit().putString("theme", colors.key).commit()
+            if (saved) runOnUiThread {
+                if (active && bridge === this && !isFinishing && !isDestroyed) applyColors(colors)
+            }
+            JSONObject().put("ok", saved)
         }
         @JavascriptInterface fun showNotification(title: String, body: String) = respond {
             JSONObject().put("ok", Reminders.notify(this@MainActivity, title, body))

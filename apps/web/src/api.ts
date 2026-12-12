@@ -1,4 +1,4 @@
-import { WEB_BUNDLE_VERSION as version, type HousekeeperBridge, type NativeReminderPayload } from '@housekeeper/shared';
+import { WEB_BUNDLE_VERSION as version, type HousekeeperBridge, type NativeReminderPayload, type ThemeName } from '@housekeeper/shared';
 import { normalizeServerAddress } from './components/serverAddress.mjs';
 
 type Host = Record<string, (...args: string[]) => unknown>;
@@ -101,6 +101,12 @@ export async function switchWindowsServer(input: string): Promise<{ ok: boolean 
 type Platform = Awaited<ReturnType<HousekeeperBridge['getPlatformInfo']>>;
 type Result = { ok: boolean; nativeId?: string; exact?: boolean };
 export const nativeBridge: HousekeeperBridge = {
+  getTheme() {
+    return invoke<{ theme: ThemeName | '' }>('getTheme', [], 'theme');
+  },
+  setTheme(theme) {
+    return invoke<{ ok: boolean }>('setTheme', [theme], 'theme', { theme });
+  },
   async getPlatformInfo() {
     const info = await invoke<Platform>('getPlatformInfo', [], 'platform');
     if (info && ['android', 'harmonyos', 'windows'].includes(info.platform)) {

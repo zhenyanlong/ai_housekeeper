@@ -1,4 +1,4 @@
-// The first allowed value is the default. Never interpret stored strings as URLs.
+// The first choice is the default. Only allow known choices from storage.
 export function createPreference(key, choices, host = window) {
   const listeners = new Set();
   let snapshot = { value: choices[0], temporary: false };

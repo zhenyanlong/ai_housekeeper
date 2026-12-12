@@ -1,4 +1,4 @@
-interface Preference<T extends string> {
+export interface Preference<T extends string> {
   getSnapshot(): { value: T; temporary: boolean };
   subscribe(listener: () => void): () => void;
   select(value: T): void;

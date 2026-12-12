@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, ArrowUp, BellRing, BookHeart, CalendarDays, Check, ChevronRight, Package, Sparkles, Users } from 'lucide-react';
 import type { FamilySummary, InventoryItem, MemoryItem, ScheduleItem, UserProfile } from '@housekeeper/shared';
 import { apiFetch } from '../api';
-import { Dictate, displayTime, Loading, localDate, type Notify, type Tab, useAction } from '../ui';
+import { Dictate, displayTime, Loading, localDate, Scenery, type Notify, type Tab, useAction } from '../ui';
 
 export interface DashboardData {
   upcomingSchedules: ScheduleItem[];
@@ -36,7 +36,7 @@ export function HomeView({ user, family, dashboard, scheduleChanged, onQuickAsk,
   });
   return <div className="stack">
     <section className="hero">
-      <img className="scenery" src="/garden.svg" alt="" />
+      <Scenery />
       <div className="hero-copy">
         <div className="date">{now.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' })}</div>
         <h2>{greeting}，{user.displayName}</h2>

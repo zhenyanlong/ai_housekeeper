@@ -24,14 +24,17 @@ $sources = (Get-ChildItem "$src\java" -Filter "*.kt" -Recurse).FullName
 
 Invoke-AndroidBuildTool "$jdk\java.exe" @("-Dkotlin.home=$kotlin", "-cp", "$kotlin\lib\*",
     "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-jvm-target", "17", "-d", "$build\tests.jar",
-    "$src\java\com\aihousekeeper\android\ServerOrigin.kt", "$PSScriptRoot\test\ServerOriginCheck.kt")
+    "$src\java\com\aihousekeeper\android\ServerOrigin.kt", "$PSScriptRoot\test\ServerOriginCheck.kt",
+    "$src\java\com\aihousekeeper\android\AppTheme.kt", "$PSScriptRoot\test\AppThemeCheck.kt")
 Invoke-AndroidBuildTool "$jdk\java.exe" @("-cp", "$build\tests.jar;$kotlin\lib\kotlin-stdlib.jar",
     "com.aihousekeeper.android.ServerOriginCheckKt")
+Invoke-AndroidBuildTool "$jdk\java.exe" @("-cp", "$build\tests.jar;$kotlin\lib\kotlin-stdlib.jar",
+    "com.aihousekeeper.android.AppThemeCheckKt")
 
 Invoke-AndroidBuildTool "$tools\aapt2.exe" @("compile", "--dir", "$src\res", "-o", "$build\compiled.zip")
 Invoke-AndroidBuildTool "$tools\aapt2.exe" @("link", "-I", $jar, "-o", "$build\raw.apk",
     "--manifest", "$build\AndroidManifest.xml", "--min-sdk-version", "26", "--target-sdk-version", "34",
-    "--version-code", "3", "--version-name", "0.3.1", "--debug-mode", "$build\compiled.zip")
+    "--version-code", "4", "--version-name", "0.3.3", "--debug-mode", "$build\compiled.zip")
 Invoke-AndroidBuildTool "$jdk\java.exe" (@("-Dkotlin.home=$kotlin", "-cp", "$kotlin\lib\*",
     "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-jvm-target", "17", "-classpath", $jar, "-d", "$build\app.jar") + $sources)
 Invoke-AndroidBuildTool "$jdk\java.exe" @("-cp", "$tools\lib\d8.jar", "com.android.tools.r8.D8", "--debug", "--min-api", "26",

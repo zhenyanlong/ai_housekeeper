@@ -1,6 +1,6 @@
 # 鲸鱼娘管家跨端桥接协议
 
-适用于 Web 0.3.2。业务组件统一调用 [nativeBridge](../apps/web/src/api.ts)，接口类型见 [共享包](../packages/shared/src/index.ts)。Android 和 HarmonyOS 向页面注入 `window.HousekeeperBridge`，Windows 调试窗口通过仅监听本机的 HTTP 服务桥接。普通浏览器也能使用同一套家庭业务页面。
+适用于 Web 0.3.3。业务组件通过 [Web 适配器](../apps/web/src/api.ts)使用宿主能力，接口类型见 [共享包](../packages/shared/src/index.ts)。Android 和 HarmonyOS 向页面注入 `window.HousekeeperBridge`，Windows 调试窗口通过仅监听本机的 HTTP 服务桥接。普通浏览器也能使用同一套家庭业务页面。
 
 ## 1. 调用约定
 
@@ -9,6 +9,8 @@
 | Web 调用 | 移动端方法及参数 | Windows 路径，前缀为 `/bridge/` | 结果 |
 | --- | --- | --- | --- |
 | `getPlatformInfo()` | `getPlatformInfo()` | `GET platform` | 平台、版本和能力 |
+| `getTheme()` | 同名，无参数 | `GET theme` | `{ theme }`，尚未设置或值无效时字段为空字符串 |
+| `setTheme(theme)` | 同名，传字符串 | `POST theme`，正文为 `{ theme }` | `{ ok }`，仅接受 `green` 和 `blue` |
 | `showNotification(title, body)` | 同名，两个字符串 | `POST notify`，正文含 `title`、`body` | `{ ok }` |
 | `scheduleLocalReminder(payload)` | `scheduleLocalReminder(JSON.stringify(payload))` | `POST reminder/schedule`，正文为 payload | `{ ok, nativeId?, exact? }` |
 | `cancelLocalReminder(id)` | 同名，传日程 ID | `POST reminder/cancel`，正文为 `{ id }` | `{ ok }` |
@@ -40,6 +42,14 @@ if (result.ok) await nativeBridge.cancelLocalReminder(payload.id);
 - [Web 主程序](../apps/web/src/App.tsx)通过同源 `/api/events` 订阅 SSE。收到通知时按日程 ID 和到期时间检查本机队列，已排队的提醒仅显示页面提示，避免再弹一次系统通知。退出、切换家庭、会话过期时会尝试清理本机提醒。浏览器关闭后无法依靠 SSE 收到通知。
 - “检查更新”以 `no-store` 请求同源 `/api/ota/manifest`，比较 `webBundleVersion`。版本不一致时询问用户是否刷新页面。发版时在[共享包](../packages/shared/src/index.ts)更新 WEB_BUNDLE_VERSION，Web 与服务端共用同一个版本号。目前不强制检查 `minShellVersion`，也不下载离线 ZIP、APK 或 HAP。原生代码变更需要重新构建安装。
 - 会话通过 HttpOnly Cookie 维护，桥接无需传递账号密码、家庭密钥或登录令牌。
+
+### 本机主题
+
+在登录页或应用顶部点调色盘，也可进入「家庭 → 主题配色」。默认使用「森野绿」`green`，可切换至蓝白配色「海盐蓝」`blue`。切换配色保留当前立绘。
+
+- 浏览器按站点在 localStorage 的 `hk_theme` 中保存选择。宿主缺少主题方法或桥接请求失败时，Web 适配器返回 `null`，网页仍可使用站点偏好。
+- Android 和鸿蒙将主题保存在本机应用配置中，网页和服务器设置页共用。Android 状态栏和导航栏同步变色。未保存时，宿主返回 `{"theme":""}`，使网页能沿用已有选择。鸿蒙写入操作返回 Promise。
+- Windows 调试窗口和桌宠共用 `%LOCALAPPDATA%\AIHousekeeper\theme.txt`。桌宠右键菜单中的「主题配色」也可修改该文件。无界面测试模式只在内存中保存主题。主题接口沿用桥接令牌与来源校验，非法值返回 HTTP 400。
 
 ### 每台手机的服务器设置
 
@@ -94,7 +104,7 @@ pnpm win:debug
 & ./apps/shell-android/build-debug.ps1 -AndroidStudio 'C:\Program Files\Android\Android Studio' -Sdk "$HOME\AppData\Local\Android\Sdk"
 ```
 
-[构建脚本](../apps/shell-android/build-debug.ps1)先运行 HTTPS 地址校验测试，输出 `apps/shell-android/build/offline/Housekeeper-debug.apk`，并用 apksigner 验证。构建目录内的调试密钥只用于本地测试，禁止用于正式发布或随服务器部署上传。
+[构建脚本](../apps/shell-android/build-debug.ps1)先运行服务器地址和主题测试，输出 `apps/shell-android/build/offline/Housekeeper-debug.apk`，并用 apksigner 验证。构建目录内的调试密钥只用于本地测试，禁止用于正式发布或随服务器部署上传。
 
 首次启动填写服务器地址并授权通知。在首页按返回键可重新设置。授予精确闹钟权限时使用 AlarmManager 的精确提醒，未授权时回退为允许系统延迟的提醒，返回 `exact: false`。计划保存在应用私有存储，设备重启、应用升级或重新打开时尝试恢复。相关限制见 [Android 系统闹钟说明](https://developer.android.com/develop/background-work/services/alarms)。
 
@@ -113,5 +123,6 @@ pnpm win:debug
 3. 用第二台设备修改日程并重连，核对改期、重复日程和退出后清理。Android 分别测试精确闹钟授权和回退模式。
 4. 在测试服务器发布不同 Web 版本，分别验证取消更新和确认刷新。移动端应拒绝明文地址、错误证书和跨源导航。
 5. 分别从登录页和家庭设置打开服务器设置。输入带端口的测试 IP，核对补全后的地址。先取消并验证仍可回原账号，再确认切换并验证本机旧提醒已清空、新站点要求重新登录，其他手机仍连接各自原来的服务器。
+6. 在登录页选海盐蓝，登录、重启并打开原生服务器设置页，核对颜色是否保留。在「家庭」切回森野绿，确认立绘未变。Windows 另从桌宠右键菜单切换主题，核对同机调试窗口。
 
 当前工程未接入原生录音、拍照、系统文件下载或远程离线推送。需要导出备份时优先在桌面浏览器操作。Android 调试包已完成离线构建与签名验证，鸿蒙已通过模拟契约测试。两端的真机通知、后台恢复和鸿蒙 HAP 构建仍待验证。

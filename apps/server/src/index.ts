@@ -55,7 +55,7 @@ app.get('/api/progress', async (req, reply) => {
 app.get('/api/ota/manifest', async () => ({
   webBundleVersion: CONFIG.webBundleVersion,
   minShellVersion: '0.2.0',
-  changelog: '点击鲸鱼娘即可切换 Q 版和标准比例立绘，也可在家庭设置中放大查看。选择保存在本机。',
+  changelog: '点顶部调色盘或前往「家庭」中的「主题配色」，即可切换森野绿和海盐蓝。配色和鲸鱼娘立绘分别保存在本机。',
   webBundleUrl: '/',
 }));
 

@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Check, Expand, Waves } from 'lucide-react';
 import { Dialog } from '../ui';
-import { createPortraitPreference } from './whalePreferences.mjs';
+import { createPortraitPreference } from '../preferences.mjs';
 import './whale.css';
 
 const preference = createPortraitPreference();

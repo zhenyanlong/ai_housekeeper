@@ -1,0 +1,98 @@
+/* Shared tokens also style the two miniatures in the theme picker. */
+:root, [data-theme="green"] {
+  --ink: #183b34;
+  --muted: #566c65;
+  --line: #dfe7e1;
+  --accent: #146355;
+  --tint: #e6f2e9;
+  --paper: #f6f7f2;
+  --rail: #fffefa;
+  --accent-deep: #0b4e40;
+  --tint-deep: #c8ead4;
+  --tint-light: #eff5f0;
+  --control-line: #7b9589;
+  --rule: #eef0ea;
+  --placeholder: #667a72;
+  --tick-line: #789486;
+  --focus: #2a8c74;
+  --focus-halo: #17866b1a;
+  --avatar-bg: #efdcbf;
+  --avatar-text: #7d4f2d;
+  --item-text: #9e5823;
+  --item-bg: #fff2df;
+  --switch-track: #f0f3ee;
+  --welcome-start: #e1f0df;
+  --welcome-end: #bde1d0;
+  --welcome-title: #104c3e;
+  --welcome-text: #375e50;
+  --hero-start: #deefdf;
+  --hero-end: #c8e6d6;
+  --hero-base: #d9eddf;
+  --hero-text: #345f4c;
+  --hero-action: #275d4c;
+  --bubble-copy: #476658;
+  --quote-line: #8fc1a8;
+  --toast: #183e36;
+  --shadow-rgb: 35 65 46;
+  --portrait-bg: #e0f3f5;
+  --portrait-text: #155d73;
+  --portrait-line: #acd4dc;
+  --portrait-light: #f3fafb;
+  --portrait-tint: #e4f3f4;
+  --portrait-active: #468a9b;
+}
+
+[data-theme="blue"] {
+  --ink: #152f50;
+  --muted: #516985;
+  --line: #dce7f6;
+  --accent: #175bbb;
+  --tint: #e5f0ff;
+  --paper: #f3f8ff;
+  --rail: #ffffff;
+  --accent-deep: #10448f;
+  --tint-deep: #b9d9ff;
+  --tint-light: #edf5ff;
+  --control-line: #7793b3;
+  --rule: #e9f0fb;
+  --placeholder: #60748f;
+  --tick-line: #7592b1;
+  --focus: #236dd6;
+  --focus-halo: #317bdb26;
+  --avatar-bg: #dbeaff;
+  --avatar-text: #204d91;
+  --item-text: #255ca6;
+  --item-bg: #eaf3ff;
+  --switch-track: #eaf1fb;
+  --welcome-start: #e8f5ff;
+  --welcome-end: #b6dbff;
+  --welcome-title: #103c78;
+  --welcome-text: #30577e;
+  --hero-start: #e4f3ff;
+  --hero-end: #bcdfff;
+  --hero-base: #d9eeff;
+  --hero-text: #294e76;
+  --hero-action: #16498d;
+  --bubble-copy: #335878;
+  --quote-line: #86b9ef;
+  --toast: #183a67;
+  --shadow-rgb: 27 73 130;
+  --portrait-bg: #dbeeff;
+  --portrait-text: #164e99;
+  --portrait-line: #a8caef;
+  --portrait-light: #f6faff;
+  --portrait-tint: #e3f0ff;
+  --portrait-active: #3374cc;
+}
+
+/* Keep success and warning meanings consistent in both themes. */
+:root {
+  --surface: #fff;
+  --on-accent: #fff;
+  --red: #b54033;
+  --danger-tint: #fff0ed;
+  --warning: #97511a;
+  --warning-tint: #fff1dc;
+  --online: #26925e;
+  --connecting: #d7913c;
+}

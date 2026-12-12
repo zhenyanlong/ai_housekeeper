@@ -10,7 +10,9 @@ struct Index {
   private context: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
   private store: preferences.Preferences = preferences.getPreferencesSync(this.context, { name: 'configuration' });
   private controller: webview.WebviewController = new webview.WebviewController();
-  private bridge: HousekeeperBridge = new HousekeeperBridge(this.context, () => { this.editServer(); });
+  private bridge: HousekeeperBridge = new HousekeeperBridge(this.context, () => { this.editServer(); },
+    (theme: string) => { this.blue = theme === 'blue'; });
+  @State blue: boolean = false;
   @State origin: string = '';
   @State current: string = '';
   @State address: string = '';
@@ -18,6 +20,7 @@ struct Index {
   @State busy: boolean = false;
 
   aboutToAppear(): void {
+    this.blue = this.store.getSync('theme', '') === 'blue';
     this.current = ServerOrigin.parse(this.store.getSync('server', '') as string);
     this.address = this.current;
     this.origin = this.current;
@@ -97,7 +100,8 @@ struct Index {
           .javaScriptProxy({
             object: this.bridge,
             name: 'HousekeeperBridge',
-            methodList: ['getPlatformInfo', 'showNotification', 'scheduleLocalReminder', 'cancelLocalReminder', 'clearReminders', 'changeServer'],
+            methodList: ['getPlatformInfo', 'showNotification', 'scheduleLocalReminder', 'cancelLocalReminder',
+              'clearReminders', 'changeServer', 'getTheme', 'setTheme'],
             controller: this.controller,
             permission: ServerOrigin.permission(this.origin)
           })
@@ -114,34 +118,40 @@ struct Index {
           .width('100%')
           .height('100%')
       } else {
-        Column({ space: 18 }) {
-          Image($r('app.media.house')).width(62).height(62).borderRadius(16)
-          Text($r('app.string.app_name')).fontSize(30).fontWeight(FontWeight.Bold).fontColor('#16483F')
-          Text('设置这台手机连接的家庭服务器。填写可信的 IP 或域名，可带端口。应用会使用 HTTPS，证书必须有效。')
-            .fontColor('#35584F').fontSize(16)
-          TextInput({ text: this.address, placeholder: '192.0.2.1:8443 或 home.example.com' })
-            .height(52).backgroundColor('#FFFFFF').borderRadius(12)
-            .onChange((value: string) => { this.address = value; })
-          if (this.message) {
-            Text(this.message).fontSize(14).fontColor('#A43117')
+        Scroll() {
+          Column({ space: 18 }) {
+            Image(this.blue ? $r('app.media.house_blue') : $r('app.media.house')).width(62).height(62).borderRadius(16)
+            Text($r('app.string.app_name')).fontSize(30).fontWeight(FontWeight.Bold)
+              .fontColor(this.blue ? '#152F50' : '#16483F')
+            Text('设置这台手机连接的家庭服务器。填写可信的 IP 或域名，可带端口。应用会使用 HTTPS，证书必须有效。')
+              .fontColor(this.blue ? '#152F50' : '#35584F').fontSize(16)
+            TextInput({ text: this.address, placeholder: '192.0.2.1:8443 或 home.example.com' })
+              .fontColor(this.blue ? '#152F50' : '#16483F').placeholderColor(this.blue ? '#47627F' : '#57726B')
+              .height(52).backgroundColor(this.blue ? '#F3F8FF' : '#F5F9F8').borderRadius(12)
+              .onChange((value: string) => { this.address = value; })
+            if (this.message) {
+              Text(this.message).fontSize(14).fontColor('#A43117')
+            }
+            Button('连接家庭服务器').width('100%').height(50).fontColor('#FFFFFF')
+              .enabled(!this.busy).backgroundColor(this.blue ? '#175BBB' : '#185E54')
+              .onClick(() => { this.confirmAddress(); })
+            if (this.current) {
+              Button('返回当前服务器').width('100%').height(50)
+                .enabled(!this.busy).backgroundColor(this.blue ? '#E4EFFF' : '#E0EFEA')
+                .fontColor(this.blue ? '#175BBB' : '#185E54')
+                .onClick(() => { this.origin = this.current; })
+            }
+            Text('在首页按返回键可重新设置。切换服务器会清除本机的旧登录信息和提醒。')
+              .fontColor(this.blue ? '#47627F' : '#57726B').fontSize(13)
           }
-          Button('连接家庭服务器').width('100%').height(50)
-            .enabled(!this.busy).backgroundColor('#185E54')
-            .onClick(() => { this.confirmAddress(); })
-          if (this.current) {
-            Button('返回当前服务器').width('100%').height(50)
-              .enabled(!this.busy).backgroundColor('#E0EFEA').fontColor('#185E54')
-              .onClick(() => { this.origin = this.current; })
-          }
-          Text('在首页按返回键可重新设置。切换服务器会清除本机的旧登录信息和提醒。')
-            .fontColor('#57726B').fontSize(13)
+          .width('100%').padding(22).constraintSize({ maxWidth: 480 })
+          .backgroundColor('#FFFFFF').borderRadius(24).alignItems(HorizontalAlign.Start)
         }
-        .width('100%').padding(26).constraintSize({ maxWidth: 480 })
-        .alignItems(HorizontalAlign.Start)
+        .width('100%').padding(16)
       }
     }
     .justifyContent(FlexAlign.Center)
     .width('100%').height('100%')
-    .backgroundColor('#F5F9F8')
+    .backgroundColor(this.blue ? '#F3F8FF' : '#F5F9F8')
   }
 }

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { ArrowRight, Eye, EyeOff, KeyRound, UserRound } from 'lucide-react';
 import { APP_NAME, type FamilySummary, type UserProfile } from '@housekeeper/shared';
 import { apiFetch, setStoredToken } from '../api';
-import { Brand, errorText, Loading, useResource } from '../ui';
+import { Brand, errorText, Loading, Scenery, useResource } from '../ui';
+import { ThemeButton } from './ThemePicker';
 import { ServerPicker } from './ServerPicker';
 import { WelcomePortrait } from './WhalePortrait';
 
@@ -50,12 +51,12 @@ export function AuthView({ onAuthed }: { onAuthed: (session: Session) => void })
 
   return <main className="auth">
     <section className="welcome">
-      <Brand />
+      <div className="welcome-header"><Brand /><ThemeButton /></div>
       <div className="welcome-copy">
         <h1>家里的大小事，<br />一起记得。</h1>
         <p>和家人共享日程、管理物品，留住生活的点滴。</p>
       </div>
-      <img className="scenery" src="/garden.svg" alt="" />
+      <Scenery />
     </section>
     <section className="auth-area">
       <div className="auth-form">

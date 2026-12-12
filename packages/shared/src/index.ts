@@ -1,5 +1,5 @@
 export const APP_NAME = '鲸鱼娘管家';
-export const WEB_BUNDLE_VERSION = '0.3.2';
+export const WEB_BUNDLE_VERSION = '0.3.3';
 
 export type MemberRole = 'owner' | 'member';
 export type ConversationScope = 'family' | 'private';
@@ -138,7 +138,11 @@ export interface OtaManifest {
   };
 }
 
+export type ThemeName = 'green' | 'blue';
+
 export interface HousekeeperBridge {
+  getTheme(): Promise<{ theme: ThemeName | '' } | null>;
+  setTheme(theme: ThemeName): Promise<{ ok: boolean } | null>;
   getPlatformInfo(): Promise<{
     platform: 'windows' | 'android' | 'harmonyos' | 'web';
     shellVersion: string;

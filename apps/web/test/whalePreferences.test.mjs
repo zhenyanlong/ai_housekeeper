@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createPortraitPreference, createPreference } from '../src/components/whalePreferences.mjs';
+import { createPortraitPreference, createPreference } from '../src/preferences.mjs';
 
 function tab(shared = new Map()) {
   return Object.assign(new EventTarget(), {

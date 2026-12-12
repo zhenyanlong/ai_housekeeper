@@ -13,6 +13,11 @@ if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { throw '请使�
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $settingsFile = Join-Path $env:LOCALAPPDATA 'AIHousekeeper\server.txt'
+$themeFile = if ($SelfTest) {
+    Join-Path ([IO.Path]::GetTempPath()) ('housekeeper-theme-' + [Guid]::NewGuid().ToString('N') + '.txt')
+} else {
+    Join-Path $env:LOCALAPPDATA 'AIHousekeeper\theme.txt'
+}
 
 function Get-HousekeeperOrigin([string]$Address) {
     if ([string]::IsNullOrWhiteSpace($Address) -and -not $SelfTest) {
@@ -251,7 +256,57 @@ function Select-WhaleStyle([string]$Style, [switch]$Remember) {
     }
 }
 
-function Show-WhaleCredits {
+function Get-WhaleTheme {
+    if (Test-Path -LiteralPath $themeFile -PathType Leaf) {
+        try {
+            $value = [IO.File]::ReadAllText($themeFile, [Text.Encoding]::UTF8).Trim()
+            if ($value -ceq 'blue') { return 'blue' }
+        } catch {
+            if ($SelfTest) { throw }
+        }
+    }
+    return 'green'
+}
+
+function Set-WhaleMenuColors($Parent, $Colors) {
+    foreach ($item in $Parent.Items) {
+        if ($item -isnot [Windows.Controls.MenuItem]) { continue }
+        $active = $item.IsChecked -or $item -eq $themes
+        $item.Foreground = if ($active) { $Colors.Accent } else { $Colors.Ink }
+        $item.Background = if ($active) { $Colors.Tint } else { $Colors.Card }
+        $item.FontWeight = if ($active) { [Windows.FontWeights]::SemiBold } else { [Windows.FontWeights]::Normal }
+        if ($item.HasItems) { Set-WhaleMenuColors $item $Colors }
+    }
+}
+
+function Select-WhaleTheme([ValidateSet('green', 'blue')][string]$Name, [switch]$Remember) {
+    if ($Remember) {
+        try {
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($themeFile))
+            [IO.File]::WriteAllText($themeFile, $Name, [Text.UTF8Encoding]::new($false))
+        } catch {
+            if ($SelfTest) { throw }
+            [void][Windows.MessageBox]::Show('无法保存主题，请检查本地用户目录权限。', '鲸鱼娘管家')
+            $Name = Get-WhaleTheme
+        }
+    }
+    $script:palette = $palettes[$Name]
+    foreach ($key in $themeItems.Keys) { $themeItems[$key].IsChecked = $key -eq $Name }
+    $themes.Header = '主题配色 · ' + $palette.Label
+    $menu.Background = $palette.Paper
+    $menu.Foreground = $palette.Ink
+    $menu.BorderBrush = $palette.Line
+    $menu.Resources[[Windows.SystemColors]::MenuBrushKey] = $palette.Card
+    $menu.Resources[[Windows.SystemColors]::MenuTextBrushKey] = $palette.Ink
+    $menu.Resources[[Windows.SystemColors]::HighlightBrushKey] = $palette.Tint
+    $menu.Resources[[Windows.SystemColors]::HighlightTextBrushKey] = $palette.Accent
+    Set-WhaleMenuColors $menu $palette
+    $tip.Background = $palette.Paper
+    $tip.BorderBrush = $palette.Line
+    $tip.Foreground = $palette.Ink
+}
+
+function New-WhaleCreditsWindow {
     $text = [Windows.Controls.TextBox]::new()
     $text.Text = [IO.File]::ReadAllText($creditsFile, [Text.Encoding]::UTF8)
     $text.IsReadOnly = $true
@@ -259,13 +314,29 @@ function Show-WhaleCredits {
     $text.VerticalScrollBarVisibility = 'Auto'
     $text.Padding = 16
     $text.FontSize = 14
+    $text.Background = $palette.Card
+    $text.Foreground = $palette.Ink
+    $text.BorderThickness = [Windows.Thickness]::new(0)
+    $text.SelectionBrush = $palette.Accent
+    $card = [Windows.Controls.Border]::new()
+    $card.Background = $palette.Card
+    $card.BorderBrush = $palette.Accent
+    $card.BorderThickness = [Windows.Thickness]::new(0, 3, 0, 0)
+    $card.Margin = [Windows.Thickness]::new(16)
+    $card.Child = $text
     $dialog = [Windows.Window]::new()
     $dialog.Title = '鲸鱼娘管家 · 素材说明'
     $dialog.Width = 540
     $dialog.Height = 380
-    $dialog.Owner = $petWindow
+    $dialog.Background = $palette.Paper
     $dialog.WindowStartupLocation = 'CenterScreen'
-    $dialog.Content = $text
+    $dialog.Content = $card
+    return $dialog
+}
+
+function Show-WhaleCredits {
+    $dialog = New-WhaleCreditsWindow
+    $dialog.Owner = $petWindow
     [void]$dialog.ShowDialog()
 }
 
@@ -401,7 +472,10 @@ $petWindow.ShowActivated = $false
 $petWindow.Topmost = $true
 $petWindow.Content = $view
 $petWindow.Cursor = [Windows.Input.Cursors]::Hand
-$petWindow.ToolTip = '拖动我换个位置，双击打开鲸鱼娘管家，右键设置或退出。'
+$tip = [Windows.Controls.ToolTip]::new()
+$tip.Content = '拖动我换个位置，双击打开鲸鱼娘管家，右键设置或退出。'
+$tip.Padding = [Windows.Thickness]::new(10, 6, 10, 6)
+$petWindow.ToolTip = $tip
 Set-WhaleScale $Scale
 $workArea = [Windows.SystemParameters]::WorkArea
 $maxWidth = if ($SvgPath) { $petWindow.Width } else {
@@ -411,6 +485,8 @@ $petWindow.Left = $workArea.Right - ($maxWidth + $petWindow.Width) / 2 - 20
 $petWindow.Top = $workArea.Bottom - $petWindow.Height - 12
 
 $menu = [Windows.Controls.ContextMenu]::new()
+$menu.Padding = [Windows.Thickness]::new(4)
+$menu.FontSize = 14
 [void](Add-WhaleMenuItem $menu '打开鲸鱼娘管家' { Open-HousekeeperHome })
 if (-not $ServerUrl) { [void](Add-WhaleMenuItem $menu '设置服务器' { Edit-HousekeeperOrigin }) }
 if (-not $SvgPath) {
@@ -425,6 +501,34 @@ if (-not $SvgPath) {
         $styleItems[$item.Tag] = $item
     }
     Select-WhaleStyle $initialStyle
+}
+$palettes = [ordered]@{
+    green = @{
+        Label = '森野绿'; Accent = Get-SvgBrush '#146355'; Ink = Get-SvgBrush '#183B34'
+        Paper = Get-SvgBrush '#F6F7F2'; Card = Get-SvgBrush '#FFFFFF'
+        Tint = Get-SvgBrush '#E6F2E9'; Line = Get-SvgBrush '#DFE7E1'
+    }
+    blue = @{
+        Label = '海盐蓝'; Accent = Get-SvgBrush '#175BBB'; Ink = Get-SvgBrush '#152F50'
+        Paper = Get-SvgBrush '#F3F8FF'; Card = Get-SvgBrush '#FFFFFF'
+        Tint = Get-SvgBrush '#E2EFFF'; Line = Get-SvgBrush '#D6E5F6'
+    }
+}
+$themeItems = @{}
+$themes = Add-WhaleMenuItem $menu '主题配色' $null
+foreach ($key in $palettes.Keys) {
+    $item = Add-WhaleMenuItem $themes $palettes[$key].Label {
+        param($sender, $evt)
+        Select-WhaleTheme $sender.Tag -Remember
+    }
+    $item.Tag = $key
+    $item.IsCheckable = $true
+    $swatch = [Windows.Shapes.Ellipse]::new()
+    $swatch.Width = 10
+    $swatch.Height = 10
+    $swatch.Fill = $palettes[$key].Accent
+    $item.Icon = $swatch
+    $themeItems[$key] = $item
 }
 $sizes = Add-WhaleMenuItem $menu '大小' $null
 foreach ($entry in @(@('迷你', 0.43), @('标准', 0.62), @('大号', 0.85), @('原尺寸', 1.0))) {
@@ -447,6 +551,9 @@ if ($SvgPath) {
 [void]$menu.Items.Add([Windows.Controls.Separator]::new())
 [void](Add-WhaleMenuItem $menu '退出桌宠' { $petWindow.Close() })
 $petWindow.ContextMenu = $menu
+Select-WhaleTheme (Get-WhaleTheme)
+# The Edge window may have saved another selection since the previous click.
+$menu.Add_Opened({ Select-WhaleTheme (Get-WhaleTheme) })
 
 $script:dragPoint = $null
 $petWindow.Add_MouseLeftButtonDown({
@@ -486,6 +593,31 @@ if ($SelfTest) {
         throw '未拦截无效服务器地址。'
     }
     $click = [Windows.Controls.MenuItem]::ClickEvent
+    $originalArtwork = $view.Child
+    try {
+        if (-not $themeItems.green.IsChecked -or (Test-Path -LiteralPath $themeFile)) { throw '默认主题错误。' }
+        foreach ($mode in @('blue', 'green')) {
+            $themeItems[$mode].RaiseEvent([Windows.RoutedEventArgs]::new($click))
+            $expected = $palettes[$mode]
+            if ([IO.File]::ReadAllText($themeFile) -cne $mode -or (Get-WhaleTheme) -cne $mode -or
+                -not $themeItems[$mode].IsChecked -or $themes.Foreground -ne $expected.Accent -or
+                $menu.Background -ne $expected.Paper -or $tip.Foreground -ne $expected.Ink -or
+                $view.Child -ne $originalArtwork) { throw '主题切换或持久化测试失败。' }
+            if (-not $SvgPath) {
+                $credits = New-WhaleCreditsWindow
+                if ($credits.Background -ne $expected.Paper -or $credits.Content.BorderBrush -ne $expected.Accent -or
+                    $credits.Content.Child.Foreground -ne $expected.Ink -or $credits.Content.Child.Background -ne $expected.Card) {
+                    throw '素材说明主题测试失败。'
+                }
+                $credits.Close()
+            }
+        }
+        [IO.File]::WriteAllText($themeFile, "blue`n")
+        $menu.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.ContextMenu]::OpenedEvent))
+        if (-not $themeItems.blue.IsChecked -or $menu.Background -ne $palettes.blue.Paper) { throw '未刷新桌面端主题。' }
+    } finally {
+        if (Test-Path -LiteralPath $themeFile -PathType Leaf) { Remove-Item -LiteralPath $themeFile }
+    }
     $sizes.Items[0].RaiseEvent([Windows.RoutedEventArgs]::new($click))
     if ($petWindow.Width -ne [Math]::Round(0.43 * $frame.Width)) { throw '尺寸菜单未生效。' }
     $dim.IsChecked = $true

@@ -5,6 +5,7 @@ import { apiFetch, clearLocalReminders, nativeBridge } from '../api';
 import { Loading, localDate, type Notify, useAction, useResource } from '../ui';
 import { ServerPicker } from './ServerPicker';
 import { PortraitSettings } from './WhalePortrait';
+import { ThemeSettings } from './ThemePicker';
 
 export function FamilyView({ user, families, family, reload, notify, revision, logout, platform }: {
   user: UserProfile;
@@ -74,6 +75,7 @@ export function FamilyView({ user, families, family, reload, notify, revision, l
         </form>
       </div>
     </section>
+    <ThemeSettings />
     <PortraitSettings />
     {!bootstrap.data ? <Loading {...bootstrap} /> : bootstrap.data.localOnly ? <section className="card">
       <div className="section-title">
