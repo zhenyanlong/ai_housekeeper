@@ -1,8 +1,8 @@
 {
   "name": "ai-housekeeper-monorepo",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
-  "description": "星家管家 · 可自行部署的家庭日程、物品、记忆和聊天应用，默认使用本地规则",
+  "description": "鲸鱼娘管家 · 可自行部署的家庭日程、物品、记忆和聊天应用，默认使用本地规则",
   "scripts": {
     "dev:server": "pnpm --filter @housekeeper/server dev",
     "dev:web": "pnpm --filter @housekeeper/web dev",

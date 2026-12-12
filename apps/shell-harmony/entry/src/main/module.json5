@@ -11,6 +11,8 @@
       {
         "name": "EntryAbility",
         "srcEntry": "./ets/entryability/EntryAbility.ets",
+        "label": "$string:app_name",
+        "icon": "$media:house",
         "startWindowIcon": "$media:house",
         "startWindowBackground": "$color:launch_background",
         "exported": true,

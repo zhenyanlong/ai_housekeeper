@@ -146,7 +146,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .app-shell { --sidebar: 216px; display: flex; min-height: 100vh; }
 .sidebar { width: var(--sidebar); padding: 30px 18px; background: #fffeFa; border-right: 1px solid var(--line);
   display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow: auto; }
-.sidebar .brand { margin: 0 8px 44px; font-size: 1.27em; }
+.sidebar .brand { margin: 0 8px 44px; font-size: 19px; white-space: nowrap; }
 .sidebar nav, .side-footer { display: grid; gap: 7px; }
 .sidebar button { padding: 13px 18px; justify-content: flex-start; border-radius: 13px; font-size: 1.01em; gap: 15px; color: var(--muted); }
 .sidebar button:hover, .sidebar [aria-current] { color: var(--green); background: var(--leaf); }
@@ -210,6 +210,8 @@ body:has(dialog[open]) { overflow: hidden; }
 @media (max-width: 1080px) {
   .app-shell { --sidebar: 178px; }
   .sidebar { padding-inline: 11px; }
+  .sidebar .brand { margin-inline: 4px; font-size: 18px; gap: 8px; }
+  .sidebar .brand img { width: 36px; height: 36px; }
   .grid { grid-template-columns: 1fr; }
   .hero-copy { width: 64%; }
   .hero .scenery { height: auto; width: 51%; }

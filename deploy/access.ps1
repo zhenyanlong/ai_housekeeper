@@ -18,7 +18,7 @@ if ($Check) {
 }
 $url='https://'+$settings.address+'/'
 $win=New-Object System.Windows.Forms.Form
-$win.Text='星家管家 · 私密连接信息'
+$win.Text='鲸鱼娘管家 · 私密连接信息'
 $win.ClientSize=[System.Drawing.Size]::new(500,316)
 $win.StartPosition='CenterScreen'
 $win.Font=[System.Drawing.Font]::new('Microsoft YaHei UI',10)

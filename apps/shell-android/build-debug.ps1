@@ -31,7 +31,7 @@ Invoke-AndroidBuildTool "$jdk\java.exe" @("-cp", "$build\tests.jar;$kotlin\lib\k
 Invoke-AndroidBuildTool "$tools\aapt2.exe" @("compile", "--dir", "$src\res", "-o", "$build\compiled.zip")
 Invoke-AndroidBuildTool "$tools\aapt2.exe" @("link", "-I", $jar, "-o", "$build\raw.apk",
     "--manifest", "$build\AndroidManifest.xml", "--min-sdk-version", "26", "--target-sdk-version", "34",
-    "--version-code", "2", "--version-name", "0.2.0", "--debug-mode", "$build\compiled.zip")
+    "--version-code", "3", "--version-name", "0.3.1", "--debug-mode", "$build\compiled.zip")
 Invoke-AndroidBuildTool "$jdk\java.exe" (@("-Dkotlin.home=$kotlin", "-cp", "$kotlin\lib\*",
     "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-jvm-target", "17", "-classpath", $jar, "-d", "$build\app.jar") + $sources)
 Invoke-AndroidBuildTool "$jdk\java.exe" @("-cp", "$tools\lib\d8.jar", "com.android.tools.r8.D8", "--debug", "--min-api", "26",

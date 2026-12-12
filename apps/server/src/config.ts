@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
+import { WEB_BUNDLE_VERSION } from '@housekeeper/shared';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT_DIR = path.resolve(__dirname, '../../..');
@@ -43,7 +44,7 @@ export const CONFIG = {
   port: Number(process.env.PORT || 3100),
   host: process.env.HOST || '127.0.0.1',
   webDistDir: path.resolve(process.env.WEB_DIST_DIR || path.join(ROOT_DIR, 'apps/web/dist')),
-  webBundleVersion: '0.3.0',
+  webBundleVersion: WEB_BUNDLE_VERSION,
   defaultDeepSeekBaseUrl: baseUrl,
   defaultDeepSeekApiKey: localOnly ? '' : process.env.DEFAULT_DEEPSEEK_API_KEY || '',
   defaultModel: process.env.DEFAULT_DEEPSEEK_MODEL || 'deepseek-flash',

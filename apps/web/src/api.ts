@@ -1,4 +1,4 @@
-import type { HousekeeperBridge, NativeReminderPayload } from '@housekeeper/shared';
+import { WEB_BUNDLE_VERSION as version, type HousekeeperBridge, type NativeReminderPayload } from '@housekeeper/shared';
 import { normalizeServerAddress } from './components/serverAddress.mjs';
 
 type Host = Record<string, (...args: string[]) => unknown>;
@@ -48,7 +48,6 @@ export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}
   return data as T;
 }
 
-const version = '0.3.0';
 const bridgeToken = new URLSearchParams(location.hash.slice(1)).get('hkBridge');
 if (bridgeToken && /^[a-f0-9]{64}$/.test(bridgeToken)) {
   sessionStorage.setItem('hk_win', bridgeToken);

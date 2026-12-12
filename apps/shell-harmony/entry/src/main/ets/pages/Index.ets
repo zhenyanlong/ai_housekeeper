@@ -116,7 +116,7 @@ struct Index {
       } else {
         Column({ space: 18 }) {
           Image($r('app.media.house')).width(62).height(62).borderRadius(16)
-          Text('星家管家').fontSize(30).fontWeight(FontWeight.Bold).fontColor('#16483F')
+          Text($r('app.string.app_name')).fontSize(30).fontWeight(FontWeight.Bold).fontColor('#16483F')
           Text('设置这台手机连接的家庭服务器。填写可信的 IP 或域名，可带端口。应用会使用 HTTPS，证书必须有效。')
             .fontColor('#35584F').fontSize(16)
           TextInput({ text: this.address, placeholder: '192.0.2.1:8443 或 home.example.com' })

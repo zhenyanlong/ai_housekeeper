@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, Eye, EyeOff, KeyRound, UserRound } from 'lucide-react';
-import type { FamilySummary, UserProfile } from '@housekeeper/shared';
+import { APP_NAME, type FamilySummary, type UserProfile } from '@housekeeper/shared';
 import { apiFetch, setStoredToken } from '../api';
 import { Brand, errorText, Loading, useResource } from '../ui';
 import { ServerPicker } from './ServerPicker';
@@ -60,7 +60,7 @@ export function AuthView({ onAuthed }: { onAuthed: (session: Session) => void })
       <div className="auth-form">
         <img className="whale-welcome" src="/whale.svg" alt="鲸鱼娘小澜" />
         <h2>{register ? '创建账号' : '欢迎回家'}</h2>
-        <p className="muted">{register ? '每位家庭成员都能拥有自己的账号。' : '登录星家管家，看看家里有什么新鲜事。'}</p>
+        <p className="muted">{register ? '每位家庭成员都能拥有自己的账号。' : `登录${APP_NAME}，看看家里有什么新鲜事。`}</p>
         <ServerPicker disabled={loading} />
         {bootstrap.data?.demo && <p className="notice">当前为演示环境，请勿填写真实家庭信息。</p>}
         <form key={String(register)} className="stack" onSubmit={submit}>

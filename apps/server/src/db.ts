@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { APP_NAME } from '@housekeeper/shared';
 import { normalizeDueAt } from './scheduleTime.js';
 import { CONFIG, hashPassword, newId } from './config.js';
 import { ensureFamilyRepo, syncFamilyMarkdownFiles } from './familyRepo.js';
@@ -245,7 +246,7 @@ function seedDemoDataIfEmpty(): void {
       `INSERT INTO inventory_items
        (id, family_id, name, category, quantity, unit, location, expires_at, low_stock_threshold, notes, updated_by, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(newId('inv'), familyId, name, category, qty, unit, loc, exp, low, notes, '星家管家', isoNow);
+    ).run(newId('inv'), familyId, name, category, qty, unit, loc, exp, low, notes, APP_NAME, isoNow);
   }
 
   // Sample schedules
@@ -260,7 +261,7 @@ function seedDemoDataIfEmpty(): void {
       `INSERT INTO schedules
        (id, family_id, title, description, due_at, repeat_rule, repeat_interval, assignee_name, status, created_by, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`
-    ).run(newId('sch'), familyId, title, desc, due, rule, interval, assignee, '星家管家', isoNow);
+    ).run(newId('sch'), familyId, title, desc, due, rule, interval, assignee, APP_NAME, isoNow);
   }
 
   // Sample cron tasks
@@ -313,11 +314,12 @@ function seedDemoDataIfEmpty(): void {
 
   db.prepare(
     `INSERT INTO messages (id, conversation_id, family_id, role, sender_name, content, created_at)
-     VALUES (?, ?, ?, 'assistant', '星家管家', ?, ?)`
+     VALUES (?, ?, ?, 'assistant', ?, ?, ?)`
   ).run(
     newId('msg'),
     convId,
     familyId,
+    APP_NAME,
     '嗨，我是小澜！这里是全家都能看到的共享频道。\n\n你可以对我说“买了3瓶洗洁精放厨房”“明天上午9点提醒妈妈去拿快递”或“记住钥匙放在玄关”。\n\n在私聊里，你可以查东西和看日程。需要写入家庭记录时，请回到共享频道。',
     isoNow
   );

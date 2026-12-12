@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import Fastify from 'fastify';
+import { APP_NAME } from '@housekeeper/shared';
 import { applyPolicy, bootstrap, inviteCode as generateInviteCode, validSetupCode, setCookie } from './httpPolicy.js';
 import { normalizeDueAt, normalizeRepeat, isValidCron } from './scheduleTime.js';
 import fastifyStatic from '@fastify/static';
@@ -54,7 +55,7 @@ app.get('/api/progress', async (req, reply) => {
 app.get('/api/ota/manifest', async () => ({
   webBundleVersion: CONFIG.webBundleVersion,
   minShellVersion: '0.2.0',
-  changelog: '鲸鱼娘小澜、每台设备独立选择服务器、家庭私聊隔离、重复提醒与备份',
+  changelog: '鲸鱼娘管家正式更名，小澜常驻应用，支持每台设备独立选择服务器。',
   webBundleUrl: '/',
 }));
 
@@ -862,7 +863,7 @@ app.get('/api/conversations/:id/messages', async (req, reply) => {
       conversationId: r.conversationId,
       familyId: r.familyId,
       role: r.role,
-      senderName: r.senderName,
+      senderName: r.role === 'assistant' ? APP_NAME : r.senderName,
       content: r.content,
       reasoningContent: r.reasoningContent || undefined,
       toolActions: r.toolCallsJson ? JSON.parse(String(r.toolCallsJson)) : [],
@@ -916,11 +917,12 @@ app.post('/api/conversations/:id/messages', async (req, reply) => {
   db.prepare(
     `INSERT INTO messages
      (id, conversation_id, family_id, role, sender_name, content, reasoning_content, tool_calls_json, created_at)
-     VALUES (?, ?, ?, 'assistant', '星家管家', ?, ?, ?, ?)`
+     VALUES (?, ?, ?, 'assistant', ?, ?, ?, ?, ?)`
   ).run(
     aiMsgId,
     id,
     ctx.activeFamilyId,
+    APP_NAME,
     aiResult.content,
     aiResult.reasoningContent || null,
     aiResult.toolActions.length ? JSON.stringify(aiResult.toolActions) : null,
@@ -930,7 +932,7 @@ app.post('/api/conversations/:id/messages', async (req, reply) => {
   db.prepare('UPDATE conversations SET updated_at = ? WHERE id = ?').run(aiNow, id);
 
   if (conv.scope === 'family') {
-    broadcastFamilyEvent(ctx.activeFamilyId, 'chat_message', { conversationId: id, sender: '星家管家' });
+    broadcastFamilyEvent(ctx.activeFamilyId, 'chat_message', { conversationId: id, sender: APP_NAME });
   }
 
   return {
@@ -948,7 +950,7 @@ app.post('/api/conversations/:id/messages', async (req, reply) => {
       conversationId: id,
       familyId: ctx.activeFamilyId,
       role: 'assistant',
-      senderName: '星家管家',
+      senderName: APP_NAME,
       content: aiResult.content,
       reasoningContent: aiResult.reasoningContent,
       toolActions: aiResult.toolActions,

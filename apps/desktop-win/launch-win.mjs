@@ -47,7 +47,7 @@ function powershell(script, values, timeout = 100_000) {
 function askForAddress(initial, errorMessage) {
   return powershell(`
     Add-Type -AssemblyName Microsoft.VisualBasic
-    [Microsoft.VisualBasic.Interaction]::InputBox($env:HK_PROMPT, '星家管家 · 连接服务器', $env:HK_INITIAL)
+    [Microsoft.VisualBasic.Interaction]::InputBox($env:HK_PROMPT, '鲸鱼娘管家 · 连接服务器', $env:HK_INITIAL)
   `, {
     HK_PROMPT: (errorMessage ? errorMessage + '\n\n' : '') +
       '请输入信任的服务器 IP 或域名，可附带端口。\n远程连接使用 HTTPS，本机开发可用 http://localhost:3100。',
@@ -58,7 +58,7 @@ function askForAddress(initial, errorMessage) {
 async function confirmServer(previous, next) {
   const answer = await powershell(`
     Add-Type -AssemblyName PresentationFramework
-    $result = [Windows.MessageBox]::Show($env:HK_MESSAGE, '星家管家 · 切换服务器', 'YesNo', 'Warning', 'No')
+    $result = [Windows.MessageBox]::Show($env:HK_MESSAGE, '鲸鱼娘管家 · 切换服务器', 'YesNo', 'Warning', 'No')
     if ($result -eq 'Yes') { 'approved' }
   `, { HK_MESSAGE: '当前服务器\n' + previous + '\n\n目标服务器\n' + next +
     '\n\n切换后将清除本机已安排的旧服务器提醒，并保存新地址。请确认你信任目标服务器。是否继续？' });
@@ -107,7 +107,7 @@ async function sendWindowsToast(title, body) {
     $toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
     [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('AI Housekeeper').Show($toast)
     'shown'
-  `, { HK_TITLE: String(title || '星家管家').slice(0, 100), HK_BODY: String(body || '').slice(0, 600) }, 5000);
+  `, { HK_TITLE: String(title || '鲸鱼娘管家').slice(0, 100), HK_BODY: String(body || '').slice(0, 600) }, 5000);
   return result === 'shown';
 }
 
@@ -162,7 +162,7 @@ export function createWindowsBridge(initial, {
     if (req.headers['x-bridge-token'] !== session.token) return json(res, { ok: false }, 403);
     if (req.method === 'GET' && url === '/bridge/platform') {
       return json(res, {
-        platform: 'windows', shellVersion: '0.3.0', webBundleVersion: '0.3.0',
+        platform: 'windows', shellVersion: '0.3.1', webBundleVersion: '0.3.1',
         supportsNativeReminder: !headless, supportsOtaHotUpdate: true,
       });
     }
@@ -262,7 +262,7 @@ async function main() {
     server.once('error', reject);
     server.listen(BRIDGE_PORT, '127.0.0.1', resolve);
   });
-  console.log('星家管家本机桥接服务已启动，端口 ' + BRIDGE_PORT);
+  console.log('鲸鱼娘管家本机桥接服务已启动，端口 ' + BRIDGE_PORT);
   if (headless) return;
   try {
     saveServer(origin);
@@ -296,7 +296,7 @@ async function main() {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   main().catch(error => {
     console.error(error.code === 'EADDRINUSE'
-      ? 'Windows 桥接端口已被占用，请检查是否已启动星家管家。'
+      ? 'Windows 桥接端口已被占用，请检查是否已启动鲸鱼娘管家。'
       : '启动失败，请检查服务器地址、本机配置或使用 --configure 重新设置。');
     process.exitCode = 1;
   });

@@ -7,6 +7,9 @@ import { runInNewContext } from 'node:vm';
 
 const ts = createRequire(new URL('../../web/package.json', import.meta.url))('typescript');
 const source = name => readFileSync(new URL('../entry/src/main/ets/pages/' + name + '.ets', import.meta.url), 'utf8');
+const json = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
+const app = json('AppScope/app.json5').app;
+const appName = json('AppScope/resources/base/element/string.json').string.find(item => item.name === 'app_name').value;
 
 function load(name, kits = {}) {
   const result = ts.transpileModule(source(name), {
@@ -15,9 +18,17 @@ function load(name, kits = {}) {
   });
   assert.deepEqual(result.diagnostics, []);
   const exports = {};
-  runInNewContext(result.outputText, { exports, setTimeout, require(key) { return kits[key]; } });
+  runInNewContext(result.outputText, { exports, setTimeout, $r: id => ({ id }), require(key) { return kits[key]; } });
   return exports[name];
 }
+
+test('Launcher and settings use the same application name and keep the existing bundle ID', () => {
+  assert.equal(app.bundleName, 'com.aihousekeeper.harmony');
+  assert.equal(app.label, '$string:app_name');
+  assert.equal(json('entry/src/main/module.json5').module.abilities[0].label, app.label);
+  assert.equal(appName, '鲸鱼娘管家');
+  assert.ok(source('Index').includes("Text($r('app.string.app_name'))"));
+});
 
 test('HTTPS origin validation and JSBridge permissions', () => {
   const Origin = load('ServerOrigin');
@@ -87,11 +98,16 @@ test('Calendar reminders replace, cancel, recover and clear per device', async (
     '@kit.NotificationKit': { notificationManager },
   });
   const called = [];
-  const device = new Bridge({}, (...args) => called.push(args));
+  const context = { resourceManager: { getStringSync(id) {
+    assert.equal(id, 'app.string.app_name');
+    return appName;
+  } } };
+  const device = new Bridge(context, (...args) => called.push(args));
   const create = (id, offset = 60000) => device.scheduleLocalReminder(JSON.stringify({
     id, title: '家庭日程', body: '接站', triggerAtIso: new Date(Date.now() + offset).toISOString(),
   }));
   assert.equal(JSON.parse(device.getPlatformInfo()).platform, 'harmonyos');
+  assert.equal(JSON.parse(device.getPlatformInfo()).shellVersion, app.versionName);
   assert.equal(JSON.parse(await create('invalid', -5000)).ok, false);
   assert.equal(JSON.parse(await device.scheduleLocalReminder('bad')).ok, false);
   const replacements = await Promise.all([create('a'), create('a'), create('b')]);
@@ -102,13 +118,21 @@ test('Calendar reminders replace, cancel, recover and clear per device', async (
   assert.deepEqual(called, [[]], 'no address is forwarded from Web to the native editor');
   assert.equal(alarms.size, 2, 'opening the editor does not clear reminders');
   assert.equal(alarms.get(2).content, '接站');
-  const restarted = new Bridge({}, () => {});
+  const restarted = new Bridge(context, () => {});
   assert.equal(JSON.parse(await restarted.cancelLocalReminder('a')).ok, true);
   assert.equal(alarms.size, 1);
   assert.equal(JSON.parse(await restarted.showNotification('新日程', '接站')).ok, true);
   assert.equal(notifications.length, 1);
   assert.equal(JSON.parse(await restarted.clearReminders()).ok, true);
   assert.equal(alarms.size + notifications.length + data.size, 0);
+  assert.equal(JSON.parse(await restarted.showNotification('', '早报')).ok, true);
+  assert.equal(notifications[0].content.normal.title, appName);
+  assert.equal(JSON.parse(await restarted.scheduleLocalReminder(JSON.stringify({
+    id: 'unnamed', title: '  ', body: '接站', triggerAtIso: new Date(Date.now() + 60000).toISOString(),
+  }))).ok, true);
+  assert.equal(alarms.get(next).title, appName);
+  assert.equal(alarms.get(next).wantAgent.bundleName, app.bundleName);
+  assert.equal(JSON.parse(await restarted.clearReminders()).ok, true);
   allowed = false;
   assert.equal(JSON.parse(await create('denied')).ok, false);
   assert.equal(JSON.parse(await device.showNotification('no', 'permission')).ok, false);

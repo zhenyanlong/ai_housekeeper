@@ -1,6 +1,6 @@
-# 星家管家跨端桥接协议
+# 鲸鱼娘管家跨端桥接协议
 
-适用于 Web 0.3.0。业务组件统一调用 [nativeBridge](../apps/web/src/api.ts)，接口类型见 [共享包](../packages/shared/src/index.ts)。Android 和 HarmonyOS 向页面注入 `window.HousekeeperBridge`，Windows 调试窗口通过仅监听本机的 HTTP 服务桥接。普通浏览器也能使用同一套家庭业务页面。
+适用于 Web 0.3.1。业务组件统一调用 [nativeBridge](../apps/web/src/api.ts)，接口类型见 [共享包](../packages/shared/src/index.ts)。Android 和 HarmonyOS 向页面注入 `window.HousekeeperBridge`，Windows 调试窗口通过仅监听本机的 HTTP 服务桥接。普通浏览器也能使用同一套家庭业务页面。
 
 ## 1. 调用约定
 
@@ -38,7 +38,7 @@ if (result.ok) await nativeBridge.cancelLocalReminder(payload.id);
 
 - [日程同步](../apps/web/src/components/ScheduleView.tsx)在支持原生提醒的设备上先清理旧队列，再按 `GET /api/schedules` 同步未来、未提醒的待办。完成、删除或改期后重新核对。重复日程由服务端推进下次触发时间，设备每次只注册下一次。若设备一直断网，其他成员的修改和下一周期可能无法及时同步。
 - [Web 主程序](../apps/web/src/App.tsx)通过同源 `/api/events` 订阅 SSE。收到通知时按日程 ID 和到期时间检查本机队列，已排队的提醒仅显示页面提示，避免再弹一次系统通知。退出、切换家庭、会话过期时会尝试清理本机提醒。浏览器关闭后无法依靠 SSE 收到通知。
-- “检查更新”以 `no-store` 请求同源 `/api/ota/manifest`，比较 `webBundleVersion`。版本不一致时询问用户是否刷新页面。发版时同步修改 [Web 版本](../apps/web/src/api.ts)和[服务端版本](../apps/server/src/config.ts)。目前不强制检查 `minShellVersion`，也不下载离线 ZIP、APK 或 HAP。原生代码变更需要重新构建安装。
+- “检查更新”以 `no-store` 请求同源 `/api/ota/manifest`，比较 `webBundleVersion`。版本不一致时询问用户是否刷新页面。发版时在[共享包](../packages/shared/src/index.ts)更新 WEB_BUNDLE_VERSION，Web 与服务端共用同一个版本号。目前不强制检查 `minShellVersion`，也不下载离线 ZIP、APK 或 HAP。原生代码变更需要重新构建安装。
 - 会话通过 HttpOnly Cookie 维护，桥接无需传递账号密码、家庭密钥或登录令牌。
 
 ### 每台手机的服务器设置

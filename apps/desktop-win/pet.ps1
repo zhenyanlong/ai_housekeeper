@@ -66,7 +66,7 @@ function Edit-HousekeeperOrigin {
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($settingsFile))
             [IO.File]::WriteAllText($settingsFile, $next.TrimEnd('/'), [Text.UTF8Encoding]::new($false))
         } catch {
-            [void][Windows.MessageBox]::Show('无法保存，请检查本地用户目录权限。','星家管家')
+            [void][Windows.MessageBox]::Show('无法保存，请检查本地用户目录权限。','鲸鱼娘管家')
         }
         return
     }
@@ -176,7 +176,7 @@ function Open-HousekeeperHome {
         $targetUrl = Get-HousekeeperOrigin $ServerUrl
         Start-Process -FilePath $targetUrl
     } catch {
-        [void][Windows.MessageBox]::Show('无法打开默认浏览器，请检查应用地址。', '星家管家')
+        [void][Windows.MessageBox]::Show('无法打开默认浏览器，请检查应用地址。', '鲸鱼娘管家')
     }
 }
 
@@ -286,7 +286,7 @@ if ($SelfTest) { $previewPath = Write-WhalePreview }
 $view = [Windows.Controls.Viewbox]::new()
 $view.Child = $frame
 $petWindow = [Windows.Window]::new()
-$petWindow.Title = '星家管家 · 小澜'
+$petWindow.Title = '鲸鱼娘管家 · 小澜'
 $petWindow.WindowStyle = 'None'
 $petWindow.ResizeMode = 'NoResize'
 $petWindow.AllowsTransparency = $true
@@ -296,14 +296,14 @@ $petWindow.ShowActivated = $false
 $petWindow.Topmost = $true
 $petWindow.Content = $view
 $petWindow.Cursor = [Windows.Input.Cursors]::Hand
-$petWindow.ToolTip = '拖动我换个位置，双击打开星家管家，右键设置或退出。'
+$petWindow.ToolTip = '拖动我换个位置，双击打开鲸鱼娘管家，右键设置或退出。'
 Set-WhaleScale $Scale
 $workArea = [Windows.SystemParameters]::WorkArea
 $petWindow.Left = $workArea.Right - $petWindow.Width - 20
 $petWindow.Top = $workArea.Bottom - $petWindow.Height - 12
 
 $menu = [Windows.Controls.ContextMenu]::new()
-[void](Add-WhaleMenuItem $menu '打开星家管家' { Open-HousekeeperHome })
+[void](Add-WhaleMenuItem $menu '打开鲸鱼娘管家' { Open-HousekeeperHome })
 if (-not $ServerUrl) { [void](Add-WhaleMenuItem $menu '设置服务器' { Edit-HousekeeperOrigin }) }
 $sizes = Add-WhaleMenuItem $menu '大小' $null
 foreach ($entry in @(@('迷你', 0.43), @('标准', 0.62), @('大号', 0.85), @('原尺寸', 1.0))) {

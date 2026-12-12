@@ -4,7 +4,7 @@ import { syncFamilyMarkdownFiles } from './familyRepo.js';
 import { broadcastFamilyEvent } from './events.js';
 import { complete, getFamilyAiConfig } from './modelClient.js';
 import { beijingDate, formatBeijing, isValidCron, normalizeDueAt, normalizeRepeat } from './scheduleTime.js';
-import type { ToolActionRecord } from '@housekeeper/shared';
+import { APP_NAME, type ToolActionRecord } from '@housekeeper/shared';
 
 export { getFamilyAiConfig, verifyDeepSeekKey, monthStartUtc } from './modelClient.js';
 
@@ -330,7 +330,7 @@ export function buildFamilySystemPrompt(familyId: string, scope: 'family' | 'pri
 
   const nowStr = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' });
   return [
-    `你是「${family?.name || '温馨小家'}」的专属 AI 智能管家（星家管家），风格温暖、靠谱、条理清晰，类似华为 OSTA 主动式管家。`,
+    `你是「${family?.name || '温馨小家'}」的${APP_NAME}，名字叫小澜。用温暖、简洁、条理清晰的语言回答。`,
     `当前北京时间：${nowStr}。当前对话成员：${userName}。对话模式：${scope === 'family' ? '家庭共享频道（全家人可见）' : '个人私密对话，仅允许查询，禁止写入或更改家庭数据'}。`,
     '',
     '【工具使用原则】',

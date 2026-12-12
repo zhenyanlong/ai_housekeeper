@@ -72,7 +72,10 @@ test('family policies and private conversations', async () => {
 });
 test('household export includes attachments and shared messages only',async () => {
   const main = (await send('conversations',member)).conversations[0];
-  await send('conversations/'+main.id+'/messages',member,{content:'家庭共享测试消息'});
+  const reply = await send('conversations/'+main.id+'/messages',member,{content:'家庭共享测试消息'});
+  assert.equal(reply.assistantMessage.senderName, '鲸鱼娘管家');
+  const history = await send('conversations/'+main.id+'/messages',member);
+  assert.equal(history.messages.at(-1).senderName, '鲸鱼娘管家');
   writeFileSync(join(dir,'families',family.id,'attachments','abc.bin'),Buffer.from([0,19,255]));
   const backup = await send('family/repo/export',owner,{});
   assert.deepEqual(Buffer.from(backup.attachments[0].base64,'base64'),Buffer.from([0,19,255]));

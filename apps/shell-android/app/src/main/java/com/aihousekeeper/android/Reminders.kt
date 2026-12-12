@@ -32,6 +32,7 @@ class ReminderReceiver : BroadcastReceiver() {
 }
 
 internal object Reminders {
+    private fun appName(context: Context) = context.applicationInfo.loadLabel(context.packageManager).toString()
     private fun storage(context: Context) = context.getSharedPreferences("reminders", Context.MODE_PRIVATE)
     private fun manager(context: Context) = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private fun alarms(context: Context) = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -40,7 +41,7 @@ internal object Reminders {
 
     fun enabled(context: Context): Boolean {
         val manager = manager(context)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "家庭提醒", NotificationManager.IMPORTANCE_HIGH))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, appName(context) + " · 家庭提醒", NotificationManager.IMPORTANCE_HIGH))
         return manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE &&
             (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
     }
@@ -51,7 +52,7 @@ internal object Reminders {
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val notification = Notification.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle(title.take(100))
+            .setContentTitle(title.ifBlank { appName(context) }.take(100))
             .setContentText(body.take(500))
             .setStyle(Notification.BigTextStyle().bigText(body.take(500)))
             .setContentIntent(open)

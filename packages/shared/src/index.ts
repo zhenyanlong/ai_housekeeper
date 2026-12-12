@@ -1,3 +1,6 @@
+export const APP_NAME = '鲸鱼娘管家';
+export const WEB_BUNDLE_VERSION = '0.3.1';
+
 export type MemberRole = 'owner' | 'member';
 export type ConversationScope = 'family' | 'private';
 export type RepeatRule = 'none' | 'daily' | 'weekly' | 'monthly' | 'custom_days';

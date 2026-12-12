@@ -4,7 +4,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 $form = New-Object System.Windows.Forms.Form
-$form.Text = '星家管家 · 阿里云 SSH 连接信息'
+$form.Text = '鲸鱼娘管家 · 阿里云 SSH 连接信息'
 $form.ClientSize = [System.Drawing.Size]::new(510,390)
 $form.StartPosition = 'CenterScreen'
 $form.Font = [System.Drawing.Font]::new('Microsoft YaHei UI',10)

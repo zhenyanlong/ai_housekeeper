@@ -53,8 +53,8 @@ export class HousekeeperBridge {
   getPlatformInfo(): string {
     const result: PlatformInfo = {
       platform: 'harmonyos',
-      shellVersion: '0.2.0',
-      webBundleVersion: '0.2.0',
+      shellVersion: '0.3.1',
+      webBundleVersion: '0.3.1',
       supportsNativeReminder: notificationManager.isNotificationEnabledSync(),
       supportsOtaHotUpdate: true
     };
@@ -72,6 +72,10 @@ export class HousekeeperBridge {
     }
   }
 
+  private notificationTitle(title: string): string {
+    return title.trim() ? title.slice(0, 100) : this.context.resourceManager.getStringSync($r('app.string.app_name').id);
+  }
+
   showNotification(title: string, body: string): Promise<string> {
     return this.serialize(async (): Promise<string> => {
       if (!await this.requestPermission()) return FAILED;
@@ -79,7 +83,7 @@ export class HousekeeperBridge {
         id: 1,
         content: {
           notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
-          normal: { title: title.slice(0, 100), text: body.slice(0, 500) }
+          normal: { title: this.notificationTitle(title), text: body.slice(0, 500) }
         }
       };
       await notificationManager.publish(request);
@@ -116,7 +120,7 @@ export class HousekeeperBridge {
           minute: at.getMinutes(),
           second: at.getSeconds()
         },
-        title: data.title.slice(0, 100),
+        title: this.notificationTitle(data.title),
         content: data.body.slice(0, 500),
         wantAgent: { bundleName: 'com.aihousekeeper.harmony', abilityName: 'EntryAbility' }
       };

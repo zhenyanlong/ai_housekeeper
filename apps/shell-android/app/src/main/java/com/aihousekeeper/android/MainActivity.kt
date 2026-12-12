@@ -75,7 +75,7 @@ class MainActivity : Activity() {
                 setOnClickListener(handler)
             })
         }
-        text("星家管家", 30f).setTypeface(null, Typeface.BOLD)
+        text(applicationInfo.loadLabel(packageManager).toString(), 30f).setTypeface(null, Typeface.BOLD)
         text("设置这台手机连接的家庭服务器。填写可信的 IP 或域名，可带端口。应用会使用 HTTPS，证书必须有效。")
         val current = prefs.getString("server", null)
         val field = EditText(this).apply {
@@ -219,8 +219,8 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface fun getPlatformInfo() = respond {
-            JSONObject().put("platform", "android").put("shellVersion", "0.2.0")
-                .put("webBundleVersion", "0.2.0").put("supportsNativeReminder", Reminders.enabled(this@MainActivity))
+            JSONObject().put("platform", "android").put("shellVersion", "0.3.1")
+                .put("webBundleVersion", "0.3.1").put("supportsNativeReminder", Reminders.enabled(this@MainActivity))
                 .put("supportsOtaHotUpdate", true).put("exact", Reminders.exact(this@MainActivity))
         }
         @JavascriptInterface fun showNotification(title: String, body: String) = respond {

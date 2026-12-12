@@ -11,5 +11,6 @@
 - [x] Added a shared animated whale companion and a Windows desktop pet. Checked the mobile and desktop layouts, shortcuts and minimize control.
 - [x] Added device-specific server selection with address validation for web, Windows, Android and HarmonyOS.
 - [x] Deployed the local rules service on ECS and verified a private snapshot and the daily backup timer.
-- [ ] Verify public HTTPS and certificate renewal once inbound traffic is available.
+- [x] Verified the public HTTP redirect, trusted HTTPS, twice-daily renewal timer and simulated certificate renewal with Nginx reload.
+- [x] Published the project to GitHub without private deployment settings. Renamed the app to 鲸鱼娘管家 in 0.3.1 and rebuilt the signed Android debug APK and Windows pet.
 - [ ] Build a HarmonyOS package and verify reminders on devices for both platforms.
